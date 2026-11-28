@@ -1683,7 +1683,19 @@ def judge(meta, anc=None, n_after=None, fails=(), own=None, between=None, blocke
         if own:
             out.extend([own] if isinstance(own, str) else list(own))
         else:
-            out.append('  · 빨강의 임자: 그 커밋(%s)을 민 워커다 — lock 을 눈으로 확인한다.' % (sha[:7] or '?'))
+            # T543 — **빨강이 장부가 아니라 «그 뒤 런» 에서 나온 판일 때**(위 T373 갈래) 이 자리의 `sha` 는
+            #   «장부의 커밋» 이고 그것은 **그 런에서 초록이던** 커밋이다. 그것을 임자로 대면 머리줄과
+            #   **정반대**를 말한다(머리: «빨강은 런 #1454(4bd09ab) 것» ↔ 임자: «f178154 를 민 워커다» —
+            #   f178154 는 #1444 에서 초록으로 지나간 커밋이다 · 2026-11-28 실측 · 결정 920 과 같은 가족).
+            #   그래서 **빨강을 낸 런의 커밋**을 대고, 장부엔 그 런의 자국이 없다는 것도 같이 말한다
+            #   (빨간 런은 `screens` 배포까지 못 가므로 자 이름·`playmode-red.txt` 가 **거기에 없다** —
+            #    그것을 모르면 «장부에 자 이름이 없으니 빨강이 아니다» 로 읽는다).
+            rsha = str((nv or {}).get('sha') or '') or sha
+            out.append('  · 빨강의 임자: 그 커밋(%s)을 민 워커다 — lock 을 눈으로 확인한다.' % (rsha[:7] or '?'))
+            if nv:
+                out.append('    ⚠ 그 런의 자국은 **장부에 없다**(빨간 런은 `screens` 배포를 못 한다) — '
+                           '빨간 자 이름은 CI 로그에서 본다(`gh run view <런ID> --log` · `gh run list`). '
+                           '장부(#%s)의 이름·`playmode-red.txt` 는 **그 전 런** 것이니 그것으로 임자를 가리지 마라.' % run)
         if between:
             out.extend(list(between))
         rc = 1
@@ -2358,6 +2370,20 @@ def self_test():
     rc, out = judge({'sha': 'd' * 40, 'run': 620, 'tests': 'success', 'missing_modes': ''}, True, 0, newer=_nvF)
     eq('ⓐⓒ 장부 초록 + 뒤 런 빨강 = rc 1', rc, 1)
     eq('ⓐⓒ 그 빨강이 런 623 것이라고 말한다', any('#623' in ln and '빨갛다' in ln for ln in out), True)
+    # T543 — 그 갈래에서 임자 줄이 **장부의 커밋**(그 런에서 초록이던 것)을 대고 있었다.
+    _ownln = [ln for ln in out if '빨강의 임자' in ln]
+    eq('T543 임자 줄은 하나다', len(_ownln), 1)
+    eq('T543 임자로 **빨간 런의 커밋**을 댄다', '3333333' in _ownln[0], True)
+    eq('T543 장부의 초록 커밋을 임자로 대지 않는다', 'ddddddd' in _ownln[0], False)
+    eq('T543 «그 런의 자국은 장부에 없다» 를 같이 말한다',
+       any('자국은 **장부에 없다**' in ln for ln in out), True)
+    # 장부 자신이 빨간 종전 갈래는 그대로 — 그때 임자는 **장부의 커밋**이 맞다(newer 없음).
+    _rc0, _out0 = judge({'sha': 'd' * 40, 'run': 620, 'tests': 'failure', 'missing_modes': ''}, True, 0)
+    _own0 = [ln for ln in _out0 if '빨강의 임자' in ln]
+    eq('T543 장부가 빨갛고 뒤 런이 없으면 장부 커밋이 임자다',
+       (len(_own0), 'ddddddd' in _own0[0] if _own0 else None), (1, True))
+    eq('T543 그때는 «자국이 없다» 를 말하지 않는다',
+       any('자국은 **장부에 없다**' in ln for ln in _out0), False)
 
     # 장부가 더 새롭거나 같으면 한 줄도 안 뜬다 — 종전 출력 그대로
     eq('ⓐⓒ 장부가 더 새로우면 조용하다', stale_lines(700, _nv, True), [])
