@@ -592,7 +592,11 @@ namespace Forge.Game.Ui
             LineHeight.Apply(pt, "skd_passive_lh");   // T354 12회차 — 정본 5255 `.skd-passive { line-height: 1.15 }`(알약 안 글자)
             UiKit.Fill(pt.rectTransform);
             TextMeshProUGUI pl = PetSkillKit.Text(c, "skd-passive-label", TextKind.Sub, PetSkillStyle.T("skd_passive_label"), PetSkillStyle.C("ink"), TextAlignmentOptions.Left);
-            UiKit.Place(pl.rectTransform, padX + PetSkillStyle.Px("skd_passive_pad_rem"), pillY - PetSkillStyle.Rem(0.25f) - starH * 1.2f, inner, starH * 1.2f);   // T550 — 라벨도 카드 패딩 뒤부터 · 폭은 `inner`
+            // T550 — 정본 **5252** `.skd-passive-label { margin-top: auto; text-align: left; **padding-left: 2.29rem** }`: 그 2.29rem 은 **블록 안쪽을 먹는 패딩**이라
+            //   글자 상자는 «카드 안쪽 폭에서 그만큼 줄어든 것» 이다 — 곧 `x = padX + 2.29rem` 이면 폭은 `inner − 2.29rem` 이고 **오른끝은 카드 패딩에 딱 닿는다**.
+            //   ⚠ 등재문 처방 ⓒ 는 «`padX + 2.29rem` 에 두고 폭을 `inner` 로» 라고 적었는데 그러면 오른끝이 패딩을 **2.29rem 넘어간다**(런 1478 실측 872.1px > 789.2px — 내 자가 그 자리에서 잡았다).
+            float plab = PetSkillStyle.Px("skd_passive_pad_rem");
+            UiKit.Place(pl.rectTransform, padX + plab, pillY - PetSkillStyle.Rem(0.25f) - starH * 1.2f, inner - plab, starH * 1.2f);
         }
     }
 }

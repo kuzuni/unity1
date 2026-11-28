@@ -135,7 +135,8 @@ namespace Forge.Tests.PlayMode
             Assert.AreEqual(padX + pmx, pill.anchoredPosition.x, 0.5f, "패시브 알약 왼끝 = 카드 패딩 + `skd_passive_mx_rem`(정본 5253 좌우 1.35rem)");
             Assert.AreEqual(padX + plab, label.anchoredPosition.x, 0.5f, "패시브 라벨 왼끝 = 카드 패딩 + `skd_passive_pad_rem`");
             Assert.AreEqual(inner - pmx * 2f, pill.rect.width, 0.5f, "알약 폭 = 카드 안쪽 폭 − 좌우 여백 둘");
-            Assert.AreEqual(inner, label.rect.width, 0.5f, "라벨 폭 = 카드 안쪽 폭");
+            Assert.AreEqual(inner - plab, label.rect.width, 0.5f, "라벨 폭 = 카드 안쪽 폭 − 왼쪽 패딩(정본 5252 `padding-left: 2.29rem` 은 블록 **안쪽**을 먹는다 — 그래서 오른끝이 카드 패딩에 딱 닿는다)");
+            Assert.AreEqual(w - padX, label.anchoredPosition.x + label.rect.width, 0.5f, "라벨 오른끝 = 카드 안쪽 오른끝(폭을 `inner` 로 두면 2.29rem 넘어간다 — 런 1478 이 그렇게 빨갰다)");
 
             // ⓒ 버튼 둘 — 안쪽 폭을 틈 하나로 나눠 쓴다(틈은 T483 몫이라 «안 변했나» 로만 본다)
             Assert.AreEqual((inner - bpad * 2f - bgap) * 0.5f, up.rect.width, 0.5f, "버튼 폭 = (안쪽 폭 − 좌우 패딩 둘 − 틈) ÷ 2");
