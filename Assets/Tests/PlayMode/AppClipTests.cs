@@ -58,8 +58,11 @@ namespace Forge.Tests.PlayMode
             Material screen = CraftFxPoly.Screen();
             Assert.IsNotNull(screen, "가산(screen) 재질");
             Assert.AreEqual(CraftFxPoly.ScreenShaderName, screen.shader.name, "가산 재질의 셰이더");
-            Assert.IsTrue(screen.HasProperty("_ClipRect"),
-                "가산 재질이 `_ClipRect` 를 안 쥔다 — `RectMask2D` 가 서도 그 겹은 안 잘린다(UiScreen.shader 의 UNITY_UI_CLIP_RECT)");
+            // ⚠ **`Material.HasProperty("_ClipRect")` 로 묻지 마라 — 2차 수리(1차 판정 런 1454 가 이 칸에서 넘어졌다)**:
+            //   `UI/Default` 꼴 셰이더는 `_ClipRect` 를 `Properties` 블록이 아니라 **CGPROGRAM 의 uniform** 으로만 두고,
+            //   `RectMask2D` 는 그 값을 재질이 아니라 **`CanvasRenderer.EnableRectClipping`** 으로 먹인다.
+            //   그래서 그 물음은 셰이더가 클립을 쓰든 안 쓰든 **언제나 false** 다(물음 자체가 틀렸다).
+            //   옳은 물음은 «그 재질을 쓰는 겹이 **실제로 클립에 걸렸나**» 다 — 아래 ⓑ 가 그것을 센다.
 
             // ⓑ 새 나가던 그 연출 겹들이 실제로 클립에 걸린다
             TabBar tb = UiRoot.Instance.TabBar;
@@ -74,14 +77,18 @@ namespace Forge.Tests.PlayMode
             Assert.IsNotNull(v, "결과 연출 팝업");
             yield return null;          // 마스크가 자식들에 클립을 물리는 프레임
 
-            int seen = 0, clipped = 0, additive = 0;
+            int seen = 0, clipped = 0, additive = 0, addClipped = 0;
             foreach (MaskableGraphic g in v.GetComponentsInChildren<MaskableGraphic>(true))
             {
                 if (g.canvasRenderer == null) continue;
                 seen++;
                 if (g.canvasRenderer.hasRectClipping) clipped++;
                 if (g.material != null && g.material.shader != null
-                    && g.material.shader.name == CraftFxPoly.ScreenShaderName) additive++;
+                    && g.material.shader.name == CraftFxPoly.ScreenShaderName)
+                {
+                    additive++;
+                    if (g.canvasRenderer.hasRectClipping) addClipped++;
+                }
                 Assert.IsTrue(g.maskable,
                     "«" + g.name + "» 이 `maskable = false` 다 — 앱 틀의 클립이 그 겹을 못 자른다(T541)");
             }
@@ -91,6 +98,11 @@ namespace Forge.Tests.PlayMode
                 + "실제로 **걸린다** 는 다른 말이다(중간에 캔버스가 끼거나 `maskable` 이 꺼지면 안 걸린다 · T541)");
             Assert.Greater(additive, 0,
                 "가산 재질을 쓰는 겹이 하나도 없다 — 이 자가 겨누는 그 겹(빛줄기·별·스파크)을 못 보고 있다");
+            // ⓒ **가산 겹도 클립에 걸린다** — 새 나가던 것이 바로 이 재질이라 이 칸이 이 절의 과녁이다.
+            //   (`UiScreen.shader` 가 `UNITY_UI_CLIP_RECT` 로 알파에 클립을 곱하고 블렌드가 프리멀티플라이라
+            //    알파 0 이면 아무것도 더하지 않는다 — 그 사실의 **결과**를 여기서 잰다.)
+            Assert.AreEqual(additive, addClipped,
+                "가산 겹 " + additive + "개 중 " + addClipped + "개만 클립에 걸린다 — 마스크가 서도 그 겹만 그대로 샌다(T541)");
             v.Close();
             yield return null;
         }
