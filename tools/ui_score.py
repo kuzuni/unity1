@@ -932,6 +932,15 @@ STALE_REF_NOTES = [
     u"뿌리 줄이 없으면 `offline` 글자처럼 **셋째·넷째 얼굴**이 회차마다 «새 후보» 로 올라온다 — 실제로 그렇게 올라왔다(T539 가 «그 색이 원작 어딘가에 있나» 를 자가 제 손으로 묻게 한 **첫 회차에 찍혔고**, 그 전엔 «… 68자리 더» 에 접혀 아무도 깐 적이 없었다). "
     u"⚑ **화면 칸은 `offline` 하나만 적는다** — settings·pets-2·pets 는 제 쪽지가 이미 이름으로 짚으니 겹쳐 안 적는다(T537 처방 ⓑ · 그 이름을 **백틱으로 쓰면 칸에 들어간다** · 결정 931). "
     u"⚑ **`--pp-green` 을 원작 쪽으로 돌리지 마라** — 정본이 제 토큰으로 정한 색이고 클론이 따랐다. 돌리면 §1 위반이고 그 토큰을 쓰는 **열넷**이 한꺼번에 움직인다."),
+    (u"패스 «무료/유료» 머리 띠 **두 칸** — 원작은 **배너와 같은 파랑 #341cff + 주황 #ff9a00** 인데 정본이 **둘 다** 갈랐다(`--pp-blue` **#005dff** + **#f2a93c**) · `pass` · 클론이 정본대로다",
+    u"패스 머리 띠: 패스 표 맨 위의 «무료 / 유료» 두 칸이다. 화소로 재면 **두 칸이 다 갈렸다**(내가 양쪽 샷의 그 띠 행만 떼어 세었다 — 원작 `shot-042705` 32.1~34.3%H · 클론 런 1454 33.6~35.8%H): "
+    u"**왼 «무료»** 원작 **(52,28,255) = #341cff** ↔ 클론 **(0,93,255) = #005dff** · **오른 «유료»** 원작 **(255,154,0) = #ff9a00** ↔ 클론 **(242,169,61) = #f2a93c**. "
+    u"정본이 그 두 칸을 나란히 못박아 뒀다 — **2764** `.pass-header-row span:first-child { background: **var(--pp-blue)** … }` · **2765** `span:last-child { background: **#f2a93c** … }` · 그 토큰은 **3507** `--pp-blue: **#005dff**` 다. "
+    u"클론도 둘 다 표에 못박았다(`Assets/Forge/catalog.json` **79** `pp_blue` #005dff · **105** `pass_banner` #341cff). 곧 **클론 결함이 아니다**. "
+    u"⚑ **왼쪽 파랑이 눈에 띄는 까닭**: 원작은 그 띠에 **패스 배너와 같은 파랑**(**2710** `background: #341cff`)을 쓴다 — 한 화면에 파랑이 **하나**다. 정본은 머리 띠만 `--pp-blue` 로 갈라 **파랑이 둘**이 됐고, 그래서 자가 «원작 샷 어디에도 그 색이 없다» 로 집어 올린다(T539 의 셋째 잣대 · 차 92 · 3,866화소). "
+    u"⚑ **등재문을 한 칸 바로잡는다**: 66회차는 «옆 주황 띠는 **같은 꼴**인데 파랑만 다르다» 로 적었는데, 재 보니 **주황도 갈렸다**(#ff9a00 ↔ #f2a93c). 곧 이 자리는 «파랑 하나» 가 아니라 **머리 행 두 칸을 정본이 함께 다시 칠한 것**이고 클론이 **둘 다** 따랐다. "
+    u"⚑ **같은 화면의 다른 후보와 섞지 마라** — `#341cff` ↔ 원작 (47,25,148)(13,352화소)은 **같은 배너 파랑이 자리만 밀린 것**이다(검수 Q 53·55회차가 눈으로 깠다). "
+    u"⚑ **`--pp-blue` 를 원작 쪽으로 돌리지 마라** — 정본이 **일부러 갈라 둔 두 파랑**이고 클론이 둘 다 따랐다. 돌리면 §1 위반이고 그 토큰을 쓰는 자리가 한꺼번에 움직인다(쪽지 25 가 같은 토큰의 다른 얼굴이다)."),
 ]
 
 
@@ -945,6 +954,12 @@ STALE_REF_NOTES = [
 # ⓒ 정본 사본이 옆에 있으면 **실물에서 바늘 전부가 아직 있는지** 를 본다(사본이 없으면 그 칸만 건너뛴다 —
 # `gate.sh`·CI 의 자기 검사 잡에는 정본 clone 이 없다).
 STALE_REF_EVIDENCE = {
+    u"패스 «무료/유료» 머리 띠 **두 칸**": (
+        (u"css/style.css", 2764, u".pass-header-row span:first-child { background: var(--pp-blue); padding: .2rem 0; line-height: 1; border-right: var(--ol3) solid var(--pp-line); }"),
+        (u"css/style.css", 2765, u".pass-header-row span:last-child { background: #f2a93c; padding: .2rem 0; line-height: 1; }"),
+        (u"css/style.css", 3507, u"--pp-blue: #005dff;  --pp-blue-dk: #001c4e;"),
+        (u"css/style.css", 2710, u"position: relative; background: #341cff; border: var(--ol3) solid var(--pp-line);"),
+    ),
     u"원작의 **순초록 (4,255,0)** ↔ 정본 토큰 `--pp-green` **#35c04f**": (
         (u"css/style.css", 3509, u"--pp-green: #35c04f; --pp-green-dk: #1f8c34;"),
         (u"css/style.css", 278, u".offline-rate b { color: var(--pp-green); font-weight: 900; font-size: .85rem; }"),
@@ -4494,6 +4509,14 @@ def self_test():
 
     # ── T540 — 순초록 **뿌리** 줄: 쪽지 25·26 은 그 두 얼굴이고 이 줄이 그 위에 선다.
     #   🚫 뿌리 줄을 지우면 `offline` 글자 같은 셋째 얼굴이 회차마다 «새 후보» 로 올라온다(T539 가 찍어 준 그 자리).
+    def _note_no(frag):
+        """쪽지 머리에 그 토막이 든 줄 번호(1부터) — **맨 끝이라고 가정하지 않는다**.
+        T542 가 그 가정을 깼다: 새 쪽지가 뒤에 붙자 T540 칸이 남의 줄을 보고 빨개졌다."""
+        for _i, (_sh, _bd) in enumerate(STALE_REF_NOTES, 1):
+            if frag in (_sh or u""):
+                return _i
+        return -1
+
     _root = [h for h in STALE_REF_EVIDENCE if u"--pp-green" in h]
     chk(len(_root) == 1, u"순초록 **뿌리** 쪽지가 하나 있다(쪽지 25·26 은 그 얼굴들이다 · T540)")
     _rev = STALE_REF_EVIDENCE[_root[0]] if _root else ()
@@ -4501,9 +4524,24 @@ def self_test():
         u"그 줄의 바늘이 **토큰 선언**(3509 `--pp-green: #35c04f`)을 겨눈다 — 얼굴이 아니라 뿌리를 쥔다")
     chk(sum(1 for _p, _l, _n in _rev if u"var(--pp-green)" in _n) >= 3,
         u"그 토큰을 **쓰는 자리**도 셋 이상 겨눈다(269·277·278) — 정본이 토큰을 바꾸면 선언만 보고는 못 잡는다")
-    _ns40 = _note_screens().get(len(STALE_REF_NOTES), set())
+    _ns40 = _note_screens().get(_note_no(u"--pp-green"), set())
     chk(_ns40 == {u"offline"},
         u"뿌리 줄의 화면 칸은 **`offline` 하나뿐**이다 — settings·pets-2 는 제 쪽지(25·26)가 이미 짚으니 겹쳐 안 적는다(T537 처방 ⓑ · 결정 931 의 백틱 함정)")
+
+    # ── T542 — 패스 머리 띠 **두 칸**: 정본이 왼(`--pp-blue`)과 오른(`#f2a93c`)을 **함께** 다시 칠했다.
+    #   🚫 바늘에서 2765(오른 칸)를 빼면 «파랑만 갈렸다» 는 옛 읽기로 되돌아간다 — 내가 재서 **둘 다 갈렸다**(T542).
+    _head42 = [h for h in STALE_REF_EVIDENCE if u"패스" in h and u"머리 띠" in h]
+    chk(len(_head42) == 1, u"패스 머리 띠 쪽지가 하나 있다(T542)")
+    _ev42 = STALE_REF_EVIDENCE[_head42[0]] if _head42 else ()
+    chk(any(u"span:first-child" in _n for _p, _l, _n in _ev42)
+        and any(u"span:last-child" in _n for _p, _l, _n in _ev42),
+        u"바늘이 **두 칸을 다 겨눈다**(2764 왼 · 2765 오른) — 한 칸만 겨누면 «파랑만 갈렸다» 로 읽힌다")
+    chk(any(u"--pp-blue: #005dff" in _n for _p, _l, _n in _ev42)
+        and any(u"#341cff" in _n for _p, _l, _n in _ev42),
+        u"토큰(`--pp-blue`)과 **원작이 쓰는 배너 파랑**(`#341cff`)을 둘 다 겨눈다 — «파랑이 둘이 된 것» 이 이 줄의 요지다")
+    chk(_note_screens().get(_note_no(u"패스 «무료/유료» 머리 띠"), set()) == {u"pass"},
+        u"그 줄의 화면 칸은 `pass` 하나다(T542 처방 ⓒ)")
+
 
 
     # T533 ⓒ — **쪽지가 제 글에 화면 이름을 적었으면 화면 칸이 비면 안 된다.** T531 은 짧은 글만 읽어
