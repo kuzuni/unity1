@@ -77,25 +77,33 @@ namespace Forge.Tests.PlayMode
             Assert.IsNotNull(v, "결과 연출 팝업");
             yield return null;          // 마스크가 자식들에 클립을 물리는 프레임
 
+            // ⚠ **꺼진 겹은 세지 않는다 — 3차 수리(2차 판정 런 1455 가 이 칸에서 넘어졌다: 195개 중 187)**:
+            //   `MaskableGraphic` 은 `OnEnable` 에서 제 `RectMask2D` 에 **등록**된다 — 한 번도 켜진 적 없는 겹은
+            //   클립 대상 목록에 아예 없어서 `hasRectClipping` 이 false 다(마스크 탓이 아니다 · 연출은 켜질 때 등록된다).
+            //   그래서 **켜진 겹**만 센다. 그래도 어긋나면 **이름을 같이 찍는다** — 다음 사람이 그 자리를 바로 본다.
             int seen = 0, clipped = 0, additive = 0, addClipped = 0;
+            List<string> loose = new List<string>();
             foreach (MaskableGraphic g in v.GetComponentsInChildren<MaskableGraphic>(true))
             {
-                if (g.canvasRenderer == null) continue;
+                if (g.canvasRenderer == null || !g.isActiveAndEnabled) continue;
                 seen++;
                 if (g.canvasRenderer.hasRectClipping) clipped++;
+                else if (loose.Count < 8) loose.Add(g.name);
                 if (g.material != null && g.material.shader != null
                     && g.material.shader.name == CraftFxPoly.ScreenShaderName)
                 {
                     additive++;
                     if (g.canvasRenderer.hasRectClipping) addClipped++;
+                    else if (!loose.Contains(g.name) && loose.Count < 8) loose.Add(g.name);
                 }
                 Assert.IsTrue(g.maskable,
                     "«" + g.name + "» 이 `maskable = false` 다 — 앱 틀의 클립이 그 겹을 못 자른다(T541)");
             }
             Assert.Greater(seen, 10, "연출 겹을 하나도 못 찾았다 — 잰 수 " + seen);
             Assert.AreEqual(seen, clipped,
-                "연출 겹 " + seen + "개 중 " + clipped + "개만 앱 틀의 클립에 걸린다 — 마스크를 **달았다** 와 "
-                + "실제로 **걸린다** 는 다른 말이다(중간에 캔버스가 끼거나 `maskable` 이 꺼지면 안 걸린다 · T541)");
+                "켜진 연출 겹 " + seen + "개 중 " + clipped + "개만 앱 틀의 클립에 걸린다 — 마스크를 **달았다** 와 "
+                + "실제로 **걸린다** 는 다른 말이다(중간에 캔버스가 끼거나 `maskable` 이 꺼지면 안 걸린다 · T541) · "
+                + "안 걸린 겹: " + string.Join(" · ", loose.ToArray()));
             Assert.Greater(additive, 0,
                 "가산 재질을 쓰는 겹이 하나도 없다 — 이 자가 겨누는 그 겹(빛줄기·별·스파크)을 못 보고 있다");
             // ⓒ **가산 겹도 클립에 걸린다** — 새 나가던 것이 바로 이 재질이라 이 칸이 이 절의 과녁이다.
