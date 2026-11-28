@@ -1625,6 +1625,30 @@ def _note_screens():
     return out
 
 
+#: T545 — 쪽지 글에서 «색» 을 알아보는 눈: `#rrggbb` 또는 `(r,g,b)`. 색 갈래 후보를 덮을 자격의 잣대다.
+NOTE_COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}\b|\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)")
+
+
+def _note_colored():
+    """T545 — 제 글에 **색을 한 번이라도 적은** 쪽지의 줄 번호 집합.
+
+    까닭: «그 줄이 이 화면을 이름으로 짚는다» 꼬리표는 **화면 이름**만 보고 붙는다(T531·T533). 그런데
+    그 쪽지가 **색을 한 글자도 안 적은 줄**이면 그 꼬리표는 색 후보를 **덮지 못한다** — 사람이 읽는 뜻은
+    «다시 파지 마라» 인데 그 쪽지는 **그 색을 본 적도 없다**(검수 Q 67회차 실측: 화면 칸이 있는 19줄 중
+    색을 적은 것은 **여섯**(2·25·26·28·29·30)뿐이고, 그 회차 훑기에서 센 꼬리표를 단 9자리 중 **일곱**이
+    색 없는 쪽지였다 — `profile #ffd54f` → 쪽지 22 는 «제목~아바타 **틈 20px**» · `league-challenge #ffd54f` →
+    쪽지 19 는 «**굵은 글자 자간**» 이다).
+    ⚠ **고르는 몫은 안 건드린다** — 바뀌는 것은 **말투 한 칸**이다(접는 쪽으로도 미는 쪽으로도 안 민다).
+    ⚠ 다른 갈래(«선택자 N개가 같이 쓴다 — 자리를 못 가린다» · 결정 873)는 **제 한계를 제 입으로 적는다** —
+      화면 이름 갈래에도 그 말버릇을 주는 것이 이 절이다.
+    """
+    out = set()
+    for i, (short, body) in enumerate(STALE_REF_NOTES, 1):
+        if NOTE_COLOR_RE.search((short or u"") + u" " + (body or u"")):
+            out.add(i)
+    return out
+
+
 def _note_hit(sels, needles=None, screen=None):
     """`--notes` 에 이미 적힌 자리인가 — `(줄 번호 또는 None, 그 자리라고 **단정해도 되는가**)`.
 
@@ -1751,8 +1775,15 @@ def _scan_rows(rows, table, limit=10, refhits=None):
                 tail += u" · **이미 적힌 자리**(`--notes` %d번째 — 다시 파지 마라)" % note[0]
             elif note[2] == u"screen":
                 # T531 — 쪽지가 이 **화면**을 이름으로 짚는다(색은 안 겹친다). 짚음이 약하니 밀지 않는다.
-                tail += (u" · 이미 적힌 자리**일 수 있다**(`--notes` %d번째 · **그 줄이 이 화면을 "
-                         u"이름으로 짚는다**)" % note[0])
+                # T545 — 그런데 그 쪽지가 **색을 한 글자도 안 적은 줄**이면 색 후보를 **덮지 못한다**:
+                #   사람이 읽는 뜻은 «다시 파지 마라» 인데 그 쪽지는 그 색을 본 적도 없다. 말투만 바꾼다
+                #   (고르는 몫은 그대로 · 접지도 밀지도 않는다 — 결정 873 의 «제 한계를 제 입으로» 를 이 갈래에도).
+                if note[0] in _note_colored():
+                    tail += (u" · 이미 적힌 자리**일 수 있다**(`--notes` %d번째 · **그 줄이 이 화면을 "
+                             u"이름으로 짚는다**)" % note[0])
+                else:
+                    tail += (u" · `--notes` %d번째가 이 화면을 이름으로 짚지만 **색을 한 글자도 안 적었다 — "
+                             u"이 후보를 덮지 못한다**(T545)" % note[0])
             else:
                 # T522 — 모르는 것을 아는 것처럼 찍지 않는다(결정 873).
                 tail += (u" · 이미 적힌 자리**일 수 있다**(`--notes` %d번째 · 그 색은 **선택자 %d개**가 "
@@ -4559,15 +4590,62 @@ def self_test():
     with _cl.redirect_stdout(_b31):
         _scan_rows([_row31(u"main")], _tbl31, limit=3)
     _o31 = _b31.getvalue()
-    chk(u"이 화면을 이름으로 짚는다" in _o31 and u"다시 파지 마라" not in _o31,
-        u"쪽지가 이름으로 짚는 화면의 후보엔 **화면 꼬리표**가 붙고 단정하지 않는다(T531)")
-    chk(u"main" in _o31.split(u"· 이미 적힌 자리")[0],
+    # T545 — 이 꼬리표의 말투가 **둘로 갈렸다**(색을 적은 쪽지 ↔ 안 적은 쪽지). 둘 다 품는 토막으로 본다.
+    chk(u"이 화면을 이름으로 짚" in _o31 and u"다시 파지 마라" not in _o31,
+        u"쪽지가 이름으로 짚는 화면의 후보엔 **화면 꼬리표**가 붙고 단정하지 않는다(T531 · 말투 둘 다)")
+    chk(u"main" in _o31.split(u"이 화면을 이름으로 짚")[0],
         u"그 후보는 **안 밀린다** — 아직 안 적힌 자리와 같은 줄에서 겨룬다(T522 의 말투 그대로)")
     _b32 = _io.StringIO()
     with _cl.redirect_stdout(_b32):
         _scan_rows([_row31(u"chat")], _tbl31, limit=3)       # 어느 쪽지도 이름으로 안 짚는 화면
     chk(u"이미 적힌 자리" not in _b32.getvalue(),
         u"이름이 안 적힌 화면의 같은 색 후보엔 **아무 꼬리표도 안 붙는다**(T531)")
+
+    # T545 — **화면 이름 꼬리표가 «색을 한 글자도 안 적은 쪽지» 로 색 후보를 덮던 것.**
+    #   사람이 읽는 뜻은 «다시 파지 마라» 인데 그 쪽지는 그 색을 본 적도 없다(검수 Q 67회차 실측:
+    #   화면 칸이 있는 19줄 중 색을 적은 것은 **여섯**뿐이고, 그 회차 센 꼬리표 9자리 중 **일곱**이 색 없는 쪽지였다).
+    #   🚫 `_note_colored()` 를 전부 참으로 만들면 둘째 칸이, 전부 거짓으로 만들면 첫째 칸이 바로 빨강이 된다.
+    _col = _note_colored()
+    chk(_col and _col <= set(range(1, len(STALE_REF_NOTES) + 1)),
+        u"색을 적은 쪽지를 글에서 바로 센다(%d줄 · 손 표가 아니다)" % len(_col))
+    chk(2 in _col and 26 in _col,
+        u"색을 적은 쪽지가 들어 있다(2 = 리그 전투력 키라인 · 26 = 머리 알약 `#b26a00`)")
+    chk(22 not in _col and 19 not in _col,
+        u"«제목~아바타 틈»(22)·«굵은 글자 자간»(19)은 **색을 한 글자도 안 적은 쪽지**다 — 색 후보를 덮을 자격이 없다")
+    _nsc = _note_screens()
+    chk(len(set(_nsc) - _col) >= 10,
+        u"화면 칸이 있으면서 색을 안 적은 쪽지가 열 줄 이상이다(지금 %d줄 / 화면 칸 %d줄) — 이 절이 겨누는 수다"
+        % (len(set(_nsc) - _col), len(_nsc)))
+    # 말투가 둘로 갈린다 — 색 없는 쪽지가 짚는 화면의 후보는 «덮지 못한다» 로 찍힌다.
+    _tbl45 = {(9, 9, 9): [(u".nowhere-at-all", 1)]}
+    _row45 = lambda scr: (scr, 179, 9000, (9, 9, 9), (11, 181, 93), (0.0, 80.0, 44.0, 46.0), 0, 2)
+    _scr_nc = None
+    for _i in sorted(set(_nsc) - _col):
+        for _n in sorted(_nsc[_i]):
+            _scr_nc = _n
+            break
+        if _scr_nc:
+            break
+    _b45 = _io.StringIO()
+    with _cl.redirect_stdout(_b45):
+        _scan_rows([_row45(_scr_nc)], _tbl45, limit=3)
+    _o45 = _b45.getvalue()
+    chk(u"색을 한 글자도 안 적었다 — 이 후보를 덮지 못한다" in _o45,
+        u"색 없는 쪽지가 짚는 화면(`%s`)의 후보엔 «**덮지 못한다**» 가 찍힌다(T545 · 말투 한 칸)" % _scr_nc)
+    chk(u"다시 파지 마라" not in _o45 and u"이미 적힌 자리" not in _o45,
+        u"그 줄은 «이미 적힌 자리» 로도 «다시 파지 마라» 로도 안 적힌다 — **덮지 못하니까** 그렇게 적는다")
+    _scr_c = None
+    for _i in sorted(set(_nsc) & _col):
+        for _n in sorted(_nsc[_i]):
+            _scr_c = _n
+            break
+        if _scr_c:
+            break
+    _b46 = _io.StringIO()
+    with _cl.redirect_stdout(_b46):
+        _scan_rows([_row45(_scr_c)], _tbl45, limit=3)
+    chk(u"그 줄이 이 화면을 이름으로 짚는다" in _b46.getvalue(),
+        u"색을 적은 쪽지가 짚는 화면(`%s`)은 **종전 말투 그대로**다(T531 을 되돌리는 절이 아니다)" % _scr_c)
 
     # ── T537 — 쪽지 4(3D 세계)가 닿는 화면은 **넷**이다. `craft-compare` 는 팝업이 아래 절반에만 떠서
     #   위 절반이 통째로 세계라 원작 초록이 **30.8%** 인데, 셋만 적혀 있어 그 후보가 꼬리표 없이 매 회차 섰다.
