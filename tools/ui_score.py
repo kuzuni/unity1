@@ -2033,6 +2033,8 @@ def load_baseline(path):
         except (TypeError, ValueError):
             pass
     out["_elems"] = el
+    # T28 202회차 — **자리 지문**(기하). 없으면 빈 dict(낡은 기준선과 섞여도 안 깨진다).
+    out["_rectdig"] = dict((k, v) for k, v in (d.get("rect_digest") or {}).items() if isinstance(v, str))
     # T502 — 앞 런 PNG 의 **바이트** 지문. 없으면 빈 dict(낡은 기준선과 섞여도 안 깨진다).
     sh = {}
     for k, v in (d.get("shot_sha") or {}).items():
@@ -2254,7 +2256,23 @@ def drop_note(din, dout, med, hist_n, cur_v, prev_v, bw=None, bg=0.0):
     return None
 
 
-def save_baseline_file(path, scores, avg, run=None, fps=None, bands=None, carried=False, ceilings=None, elems=None, shot_sha=None):
+def rect_digest(rects):
+    """T28 202회차 — 판독한 조각들의 **자리 지문**(8자리). 수가 아니라 **기하**를 쥔다.
+
+    까닭: 98회차가 «회차 사이에 **요소 수**가 달라진 화면만 점수가 움직인다(예외 0)» 를 적어
+    두고 자가 매 회차 그 문장을 찍어 왔는데, **202회차에 예외가 둘 나왔다** —
+    `pets` 32 → 32 인데 5.3 → 4.8 · `pets-2` 32 → 32 인데 5.1 → 4.5. 까닭은 간단하다:
+    **수는 같은데 자리가 움직일 수 있다**(한 밴드가 경계만 몇 화소 옮겨도 짝짓기 점수가 바뀐다).
+    굵은 격자 지문은 칸 평균이라 그것을 0.0 으로 적는다. 그래서 «수» 와 «자리» 를 따로 남긴다.
+    """
+    import hashlib
+    h = hashlib.sha256()
+    for r in rects:
+        h.update(("%s|%.1f|%.1f|%.1f|%.1f;" % (r.name, r.x, r.y, r.w, r.h)).encode("utf-8"))
+    return h.hexdigest()[:8]
+
+
+def save_baseline_file(path, scores, avg, run=None, fps=None, bands=None, carried=False, ceilings=None, elems=None, shot_sha=None, rect_dig=None):
     import json
     cur = dict((n, round(v, 1)) for n, v in scores)
     hist = []
@@ -2294,6 +2312,11 @@ def save_baseline_file(path, scores, avg, run=None, fps=None, bands=None, carrie
         # T28 98회차 — 짝짓기에 들어간 **요소 수**. 회차 사이에 이 수가 달라진 화면만 점수가 움직인다
         #   (아래 «판독기 흔들림» 알림의 근거 · 968 ↔ 1005 전수에서 예외 0).
         d["elems"] = dict((k, int(v)) for k, v in elems.items())
+    if rect_dig:
+        # T28 202회차 — **자리 지문**: 조각의 수가 아니라 기하다. 98회차의 «수가 같으면 점수도 같다»
+        #   가 이 회차에 예외 둘로 깨졌고(`pets`·`pets-2` 수 32 불변 · 점수 −0.46·−0.60),
+        #   그 둘을 가르는 자가 이 칸이다 — 수가 같고 이 지문이 **다르면** «자리가 움직였다» 다.
+        d["rect_digest"] = dict((k, v) for k, v in rect_dig.items() if isinstance(v, str))
     if shot_sha:
         # T502 — CI 가 `shots-sha256.txt` 로 올린 **파일 바이트** 지문. 다음 회차가 이것과 대면
         #   «그림이 달라졌나(런 흔들림) ↔ 자가 달리 읽었나(판독기 결함)» 가 **운이 아니라 늘** 갈린다.
@@ -2953,6 +2976,7 @@ def score(table_path, shots_dir, only=None, baseline_path=BASELINE, save_baselin
         except OSError:
             new_sha = {}
     fps, bands, ceilings, elems = {}, {}, {}, {}
+    rect_dig = {}
     suspect = [False]
     for name in [n for n, _ in pairs()]:
         if only and name not in only:
@@ -3013,6 +3037,8 @@ def score(table_path, shots_dir, only=None, baseline_path=BASELINE, save_baselin
         # T28 98회차 — **요소 수**(블록까지 센 전부)도 남긴다. 밴드 수는 큰 갈래만 세는데,
         #   점수를 실제로 흔드는 것은 **짝짓기에 들어가는 요소의 수**다(아래 «판독기 흔들림» 알림).
         elems[name] = len(got)
+        # T28 202회차 — 수와 함께 **자리**도 남긴다(98회차의 «수가 같으면 점수도 같다» 가 깨진 자리다).
+        rect_dig[name] = rect_digest(got)
         mark = u"✓" if s >= PASS_MARK else u"✗"
         print(u"  %s %-18s %4.1f / 10   (천장 %.1f · 달성 %.0f%%  · 원작 요소 %d)"
               % (mark, name, s, ceil, (100.0 * s / ceil) if ceil else 0.0, len(ent["rects"])))
@@ -3152,6 +3178,7 @@ def score(table_path, shots_dir, only=None, baseline_path=BASELINE, save_baselin
         obase = base.get("_fp") or {}
         oband = base.get("_bands") or {}
         oelem = base.get("_elems") or {}
+        ordig = base.get("_rectdig") or {}
 
         def band_note(n):
             a, b = oband.get(n), bands.get(n)
@@ -3233,7 +3260,9 @@ def score(table_path, shots_dir, only=None, baseline_path=BASELINE, save_baselin
         if churn:
             quiet = [t for t in churn if t[3] is not None and t[3] < FP_SAME]
             print(u"⚠ **판독기가 화면을 다르게 읽은 화면 %d개**(요소 수가 달라졌다) — 그 중 **%d개는 지문이 그대로**다. "
-                  u"점수가 움직인 화면은 거의 전부 이 목록 안에 있다(T28 98회차 전수: 요소 수가 같으면 점수도 같다 · 예외 0). "
+                  u"점수가 움직인 화면은 **거의** 전부 이 목록 안에 있다 — ⚠ **«요소 수가 같으면 점수도 같다(98회차 · 예외 0)» 는 틀렸다**: "
+                  u"202회차에 예외가 둘 나왔다(`pets` 32 → 32 인데 −0.46 · `pets-2` 32 → 32 인데 −0.60). **수는 같아도 자리가 움직일 수 있다** — "
+                  u"아래 «자리만 움직인 화면» 줄이 그 갈래다(T28 202회차). "
                   u"**고칠 곳을 찾기 전에 이 줄부터 봐라**:" % (len(churn), len(quiet)))
             print(u"    %s" % u" · ".join(u"%s %d→%d%s" % (n, a, b, u"" if d is None else u"(지문 %.1f)" % d)
                                           for n, a, b, d in sorted(churn, key=lambda t: -abs(t[2] - t[1]))))
@@ -3263,6 +3292,32 @@ def score(table_path, shots_dir, only=None, baseline_path=BASELINE, save_baselin
                     print(u"      ↳ 폭이 가장 큰 **%s**(±%d) 는 `--band-trace %s` 로 **걸린 밴드**를 바로 볼 수 있다 — "
                           u"198회차 실측: `forge-detail` 의 **501행(52%%H)** 한 밴드가 «쪼갠 수 1» 이라 통째로 남아 있었다."
                           % (top[0], top[1], top[0]))
+        
+        # ── 자리만 움직인 화면 (T28 202회차) ──────────────────────────────────
+        # 98회차의 «요소 수가 같으면 점수도 같다» 는 **수를 읽기로 착각한 말**이다. 한 밴드가
+        # 경계만 몇 화소 옮기면 수는 그대로인데 짝짓기 점수가 바뀐다 — 굵은 격자 지문은 칸
+        # 평균이라 그것을 0.0 으로 적는다. 그래서 **자리 지문**(`rect_digest`)을 따로 쥐고,
+        # «수는 같은데 점수가 움직인» 화면을 이 줄이 데려온다(202회차 실측: `pets`·`pets-2`).
+        moved_pos = []
+        for n, v in scores:
+            o = base.get(n)
+            if o is None or abs(v - o) < 0.1:
+                continue
+            if oelem.get(n) is None or elems.get(n) is None or oelem[n] != elems[n]:
+                continue                      # 수가 달라진 화면은 위 «판독기» 줄의 몫이다
+            od, nd = ordig.get(n), rect_dig.get(n)
+            moved_pos.append((n, o, v, od, nd))
+        if moved_pos:
+            print(u"⚠ **요소 수는 같은데 점수가 움직인 화면 %d개 — «자리» 가 움직였다**(T28 202회차 · 98회차의 «예외 0» 을 깬 갈래):"
+                  % len(moved_pos))
+            for n, o, v, od, nd in sorted(moved_pos, key=lambda t: -abs(t[2] - t[1])):
+                if od and nd:
+                    tail = u"자리 지문 %s → %s" % (od, nd) if od != nd else u"**자리 지문도 같다** — 그러면 자의 셈이 갈린 것이다(기제 결함 · 꼭 파라)"
+                else:
+                    tail = u"자리 지문이 기준선에 없다(202회차부터 적는다 — 다음 회차면 갈린다)"
+                print(u"    %-18s %.1f → %.1f (%+.1f · 요소 %d 불변) · %s" % (n, o, v, v - o, elems.get(n, -1), tail))
+            print(u"  ⇒ 이 줄의 화면은 **조각 수로는 안 보이는 기하 변화**다: 밴드 경계가 몇 화소 옮겼거나 블록 한 칸의 폭이 달라졌다. "
+                  u"«수가 같으니 자가 같이 읽었다» 로 넘기지 마라 — 자리 지문이 다르면 **그림이 달라진 것**이고, 같으면 **자의 셈**이다.")
 
         # ── 자와 그림이 어긋난 회차 (T28 90회차 · 결정 729) ──────────────────
         # 위 «전역 손질» 은 **여러 화면이 한꺼번에 움직였을 때**를 짚는다. 그런데 그 반대꼴이 있다 —
@@ -3377,7 +3432,7 @@ def score(table_path, shots_dir, only=None, baseline_path=BASELINE, save_baselin
               u" `screens` 를 받아 다시 재거나 `--run <번호>` 로 대라(T500).")
         save_baseline = False
     if save_baseline:
-        save_baseline_file(baseline_path, scores, avg, run, fps, bands, carried, ceilings, elems, new_sha)
+        save_baseline_file(baseline_path, scores, avg, run, fps, bands, carried, ceilings, elems, new_sha, rect_dig)
         print(u"· 기준선을 %s 에 적었다(다음 회차가 이것과 견준다)" % os.path.relpath(baseline_path, REPO))
     if bad:
         # T28 16회차(워커 M): 29개를 줄줄이 찍으면 아무도 안 읽는다 — **다섯**만 준다.
@@ -3911,6 +3966,25 @@ def self_test():
         chk(load_baseline(_bp).get("_elems") == {}, u"안 적은 회차의 요소 수는 빈 칸이다(옛 파일도 안 넘어진다)")
     finally:
         os.remove(_bp)
+
+    # T28 202회차 — **자리 지문**: 98회차의 «수가 같으면 점수도 같다» 를 깬 갈래를 가르는 자다.
+    _r1 = [Rect(u"밴드1", 0.0, 0.0, 100.0, 10.0), Rect(u"밴드2", 0.0, 10.0, 100.0, 20.0)]
+    _r2 = [Rect(u"밴드1", 0.0, 0.0, 100.0, 10.0), Rect(u"밴드2", 0.0, 10.2, 100.0, 20.0)]
+    chk(len(rect_digest(_r1)) == 8, u"자리 지문은 여덟 자리다")
+    chk(rect_digest(_r1) == rect_digest(_r1), u"같은 조각 목록은 같은 자리 지문이다")
+    chk(rect_digest(_r1) != rect_digest(_r2),
+        u"**수는 같고 자리만 0.2%p 다른** 목록은 자리 지문이 다르다(202회차가 본 `pets`·`pets-2` 갈래)")
+    chk(rect_digest([]) == rect_digest([]), u"빈 목록도 넘어지지 않는다")
+    _bd = os.path.join(REPO, "tools", ".ui_score_rectdig.json")
+    try:
+        save_baseline_file(_bd, [("a", 5.0)], 5.0, run=1, elems={"a": 32}, rect_dig={"a": rect_digest(_r1)})
+        _b2 = load_baseline(_bd)
+        chk(_b2.get("_rectdig", {}).get("a") == rect_digest(_r1), u"자리 지문도 기준선에 남고 다시 읽힌다")
+        save_baseline_file(_bd, [("a", 5.0)], 5.0, run=2, elems={"a": 32})
+        chk(load_baseline(_bd).get("_rectdig") == {}, u"안 적은 회차의 자리 지문은 빈 칸이다(옛 기준선도 안 깨진다)")
+    finally:
+        if os.path.exists(_bd):
+            os.remove(_bd)
 
     # ── rows_hit / ROWS_OK_MIN (T28 97회차) ────────────────────────────
     chk(0.0 < ROWS_OK_MIN < 1.0, u"«밀린 줄 갈래가 아니다» 문턱은 비율이다(0~1)")
