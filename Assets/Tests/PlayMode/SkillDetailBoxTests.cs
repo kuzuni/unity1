@@ -144,10 +144,15 @@ namespace Forge.Tests.PlayMode
             Assert.AreEqual(bgap, eq.anchoredPosition.x - (up.anchoredPosition.x + up.rect.width), 0.5f, "두 버튼 틈 = `skd_btn_gap_rem`(이 절이 안 건드리는 수다)");
             Assert.AreEqual(w - padX - bpad, eq.anchoredPosition.x + eq.rect.width, 0.5f, "오른쪽 버튼 오른끝 = 카드 패딩 + 버튼 패딩 안쪽(좌우가 대칭이다)");
 
-            Debug.Log("[T550] 카드 " + w.ToString("0.0") + "px · 패딩 " + padX.ToString("0.0") + "px · 버튼 행 왼끝 "
-                      + (up.anchoredPosition.x / UiKit.RefW * 100f).ToString("0.00") + "%W(앱 폭 기준) · 버튼 폭 "
+            // 두 바탕을 **같이** 찍는다 — 등재문·원작 샷의 %W 는 **앱 왼끝 기준**이고 `anchoredPosition` 은 **카드 기준**이다.
+            //   1회차에 카드 기준 6.37%W 를 찍어 놓고 판정 창(18.1~19.7%W)과 나란히 읽으면 «창을 한참 벗어났다» 로 잘못 읽힌다 — 그 환산을 자가 한다.
+            float cardL = (w - UiKit.RefW) * -0.5f;   // 카드는 앱 가운데에 선다(모달) — 앱 왼끝에서 카드 왼끝까지
+            Debug.Log("[T550] 카드 " + w.ToString("0.0") + "px(앱 왼끝 +" + cardL.ToString("0.0") + "px) · 패딩 " + padX.ToString("0.0")
+                      + "px · 버튼 행 왼끝 " + ((cardL + up.anchoredPosition.x) / UiKit.RefW * 100f).ToString("0.00") + "%W(앱 기준 · 카드 기준 "
+                      + (up.anchoredPosition.x / UiKit.RefW * 100f).ToString("0.00") + ") · 버튼 폭 "
                       + (up.rect.width / UiKit.RefW * 100f).ToString("0.00") + "%W · 틈 " + (bgap / UiKit.RefW * 100f).ToString("0.00")
-                      + "%W · 알약 왼끝 " + (pill.anchoredPosition.x / UiKit.RefW * 100f).ToString("0.00") + "%W");
+                      + "%W · 알약 왼끝 " + ((cardL + pill.anchoredPosition.x) / UiKit.RefW * 100f).ToString("0.00") + "%W(앱 기준) · 라벨 오른끝 "
+                      + ((cardL + label.anchoredPosition.x + label.rect.width) / UiKit.RefW * 100f).ToString("0.00") + "%W(앱 기준)");
             h.XButton.onClick.Invoke();
             yield return null;
         }
