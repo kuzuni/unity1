@@ -80,5 +80,75 @@ namespace Forge.Tests.PlayMode
             h.XButton.onClick.Invoke();
             yield return null;
         }
+
+        /// <summary>
+        /// T550 — **다섯 자식이 모두 카드 패딩 안에서 시작하는가**. 정본 5237 `.skd-card { padding: 1rem **.9rem** 2.93rem }` 이라
+        /// 자식들의 0 은 **그 패딩 뒤**고, 5258 `.skd-btns { padding: 0 .99rem }`·5253 `.skd-passive { margin: .25rem 1.35rem .9rem }`·라벨 2.29rem 은
+        /// **그 위에 더해지는** 값이다. 클론은 머리 둘만 `padX` 를 보고 **아래 셋은 카드 상자 끝**에서 재고 있었다(검수 Q 69회차 · 런 1473:
+        /// 버튼 행 왼끝 **15.37%W** ↔ 정본 셈 18.34 ↔ 원작 19.59).
+        ///
+        /// ⚡ **수를 코드에 안 박는다** — 세 자리의 기대값을 표(`PetSkillUi.json`)에서 읽어 `padX + 표값` 으로 센다. 그래서 표가 정본 쪽으로
+        /// 움직이면 이 자도 같이 움직이고, **재는 식이 다시 `w` 로 되돌아가면** 그 자리에서 빨개진다.
+        /// ⚠ 세로·틈·폭 비는 T483 몫이라 안 건드린다 — 이 자는 **왼끝과 폭** 만 본다(틈은 «안 변했나» 로만 센다).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator 스킬_상세의_다섯_자식이_모두_카드_가로_패딩_안에서_시작한다()
+        {
+            yield return Boot();
+            TabBar tb = UiRoot.Instance.TabBar;
+            if (tb.ActiveTab != "summon") tb.OnTab("summon");
+            Sheet.Switch(SkillPetSheet.SubSkills);
+            yield return null;
+            string id = Host.Skills.State.Skills.KeyAt(0);
+            Sheet.Skills.OpenSkillDetail(id);
+            yield return null; yield return null;
+            Assert.IsTrue(Sheet.Modal.IsOpen(SkillPanel.DetailModal), "스킬 상세가 열린다");
+            Canvas.ForceUpdateCanvases();
+            PetSkillModal.Handle h = Sheet.Modal.Find(SkillPanel.DetailModal);
+            RectTransform card = h.Card;
+
+            float padX = PetSkillStyle.Px("skd_pad_x_rem");
+            // 재는 바탕을 못박는다 — 자식들은 `Content` 안에 놓이고 `Content` 는 카드를 꽉 채운다(`UiKit.Box` → `Fill`).
+            //   그 둘이 어긋나면 «패딩 안인가» 라는 물음 자체가 틀린 바탕에서 세워진다.
+            Assert.AreEqual(card.rect.width, ((RectTransform)h.Content).rect.width, 0.5f, "Content 는 카드를 꽉 채운다(자식 좌표의 바탕)");
+            float w = card.rect.width, inner = w - padX * 2f;
+            RectTransform orbcol = h.Content.Find("skd-orbcol") as RectTransform;
+            RectTransform name = h.Content.Find("skd-name") as RectTransform;
+            RectTransform up = h.Content.Find("btn-upgrade") as RectTransform;
+            RectTransform eq = h.Content.Find("btn-equip") as RectTransform;
+            RectTransform pill = h.Content.Find("skd-passive") as RectTransform;
+            RectTransform label = h.Content.Find("skd-passive-label") as RectTransform;
+            foreach (RectTransform rt in new[] { orbcol, name, up, eq, pill, label }) Assert.IsNotNull(rt, "자식 상자");
+
+            // ⓐ 다섯 자식 전부 — 왼끝이 패딩보다 안쪽이고 오른끝이 패딩보다 안쪽이다(카드 상자 끝에서 재면 여기서 걸린다).
+            foreach (RectTransform rt in new[] { orbcol, name, up, pill, label })
+            {
+                float l = rt.anchoredPosition.x, r = l + rt.rect.width;
+                Assert.GreaterOrEqual(l, padX - 0.5f, rt.name + " 왼끝이 카드 가로 패딩(" + padX.ToString("0.0") + "px) 밖에서 시작한다 — " + l.ToString("0.0") + "px");
+                Assert.LessOrEqual(r, w - padX + 0.5f, rt.name + " 오른끝이 카드 가로 패딩 밖으로 나간다 — " + r.ToString("0.0") + "px(카드 " + w.ToString("0.0") + "px)");
+            }
+
+            // ⓑ 세 자리의 왼끝 = padX + 그 자리의 표값(수를 코드에 안 박는다)
+            float bpad = PetSkillStyle.Px("skd_btn_pad_x_rem"), bgap = PetSkillStyle.Px("skd_btn_gap_rem");
+            float pmx = PetSkillStyle.Px("skd_passive_mx_rem"), plab = PetSkillStyle.Px("skd_passive_pad_rem");
+            Assert.AreEqual(padX + bpad, up.anchoredPosition.x, 0.5f, "버튼 행 왼끝 = 카드 패딩 + `skd_btn_pad_x_rem`(정본 5258 `.skd-btns { padding: 0 .99rem }`)");
+            Assert.AreEqual(padX + pmx, pill.anchoredPosition.x, 0.5f, "패시브 알약 왼끝 = 카드 패딩 + `skd_passive_mx_rem`(정본 5253 좌우 1.35rem)");
+            Assert.AreEqual(padX + plab, label.anchoredPosition.x, 0.5f, "패시브 라벨 왼끝 = 카드 패딩 + `skd_passive_pad_rem`");
+            Assert.AreEqual(inner - pmx * 2f, pill.rect.width, 0.5f, "알약 폭 = 카드 안쪽 폭 − 좌우 여백 둘");
+            Assert.AreEqual(inner, label.rect.width, 0.5f, "라벨 폭 = 카드 안쪽 폭");
+
+            // ⓒ 버튼 둘 — 안쪽 폭을 틈 하나로 나눠 쓴다(틈은 T483 몫이라 «안 변했나» 로만 본다)
+            Assert.AreEqual((inner - bpad * 2f - bgap) * 0.5f, up.rect.width, 0.5f, "버튼 폭 = (안쪽 폭 − 좌우 패딩 둘 − 틈) ÷ 2");
+            Assert.AreEqual(up.rect.width, eq.rect.width, 0.5f, "두 버튼은 같은 폭");
+            Assert.AreEqual(bgap, eq.anchoredPosition.x - (up.anchoredPosition.x + up.rect.width), 0.5f, "두 버튼 틈 = `skd_btn_gap_rem`(이 절이 안 건드리는 수다)");
+            Assert.AreEqual(w - padX - bpad, eq.anchoredPosition.x + eq.rect.width, 0.5f, "오른쪽 버튼 오른끝 = 카드 패딩 + 버튼 패딩 안쪽(좌우가 대칭이다)");
+
+            Debug.Log("[T550] 카드 " + w.ToString("0.0") + "px · 패딩 " + padX.ToString("0.0") + "px · 버튼 행 왼끝 "
+                      + (up.anchoredPosition.x / UiKit.RefW * 100f).ToString("0.00") + "%W(앱 폭 기준) · 버튼 폭 "
+                      + (up.rect.width / UiKit.RefW * 100f).ToString("0.00") + "%W · 틈 " + (bgap / UiKit.RefW * 100f).ToString("0.00")
+                      + "%W · 알약 왼끝 " + (pill.anchoredPosition.x / UiKit.RefW * 100f).ToString("0.00") + "%W");
+            h.XButton.onClick.Invoke();
+            yield return null;
+        }
     }
 }

@@ -570,24 +570,29 @@ namespace Forge.Game.Ui
             // 버튼 행(아래에서) · 패시브(그 위) — btnH 는 위에서 표로 셌다(T483)
             float btnY = h - padB - btnH;
             float bgap = PetSkillStyle.Px("skd_btn_gap_rem"), bpad = PetSkillStyle.Px("skd_btn_pad_x_rem");
-            float ew = (w - bpad * 2f - bgap) * 0.5f;
+            // T550 — 아래 세 자식(버튼 행 · 패시브 알약 · 패시브 라벨)이 **카드 상자 끝**(`w`)에서 재고 있었다. 정본은 5237 `.skd-card { padding: 1rem **.9rem** 2.93rem }` 이라
+            //   그 안쪽 패딩 **뒤**가 자식들의 0 이고(`.skd-btns { padding: 0 .99rem }` 5258 · `.skd-passive { margin: .25rem 1.35rem .9rem }` 5253 · 라벨 2.29rem 은 **그 위에 더해지는 값**이다),
+            //   머리 둘(오브 열 · 이름·설명)은 처음부터 `padX` 로 재고 있었다 — 곧 같은 카드 안에서 **다섯 중 둘만** 패딩을 보고 셋은 안 봤다.
+            //   실측(검수 Q 69회차 · 런 1473 `screen_skill-detail`): 버튼 행 왼끝 클론 **15.37%W** ↔ 정본 셈 **18.34** ↔ 원작 **19.59** · 버튼 하나 폭 **32.22** ↔ **29.44** ↔ 28.09.
+            //   ⚠ 틈(`bgap`)은 맞았다(4.63 ↔ 4.45%W) — 틀린 것은 **바깥**이라 고칠 것은 표가 아니라 **재는 식**이다(`skd_btn_pad_x_rem` 을 키우면 표가 정본에서 멀어진다).
+            float ew = (inner - bpad * 2f - bgap) * 0.5f;
             Button up = maxed
                 ? PetSkillKit.PaperButton(c, "btn-upgrade", PetSkillKit.BtnKind.Silver, PetSkillStyle.T("upgrade"), PetSkillStyle.T("max_level", Sk.Rules.MaxLevel), true, null)
                 : PetSkillKit.PaperButton(c, "btn-upgrade", PetSkillKit.BtnKind.Silver, PetSkillStyle.T("upgrade"), null, !Sk.CanUpgrade(id), () => { OnUpgrade(id); OpenSkillDetail(id); });
-            UiKit.Place(up.GetComponent<RectTransform>(), bpad, btnY, ew, btnH);
+            UiKit.Place(up.GetComponent<RectTransform>(), padX + bpad, btnY, ew, btnH);
             Button eq = PetSkillKit.PaperButton(c, "btn-equip", PetSkillKit.BtnKind.Primary, PetSkillStyle.T(equipped ? "unequip" : "equip"), null, false, () => { OnToggle(id); OpenSkillDetail(id); });
-            UiKit.Place(eq.GetComponent<RectTransform>(), bpad + ew + bgap, btnY, ew, btnH);
+            UiKit.Place(eq.GetComponent<RectTransform>(), padX + bpad + ew + bgap, btnY, ew, btnH);
 
             float pmx = PetSkillStyle.Px("skd_passive_mx_rem");
             float pillY = btnY - PetSkillStyle.Rem(0.9f) - pillH;
             RectTransform pill = UiKit.Box(c, "skd-passive");
-            UiKit.Place(pill, pmx, pillY, w - pmx * 2f, pillH);
+            UiKit.Place(pill, padX + pmx, pillY, inner - pmx * 2f, pillH);   // T550 — 정본 5253 의 좌우 1.35rem 은 **카드 패딩 뒤**부터다(합 2.25rem · 클론은 1.40rem 에서 시작했다)
             PetSkillKit.Fill(pill, "bg", PetSkillStyle.C("passive_bg"), PetSkillStyle.Px("skd_passive_r_rem"));
             TextMeshProUGUI pt = PetSkillKit.Text(pill, "t", TextKind.Sub, PetSkillStyle.T("skd_passive", PetSkillStyle.Fmt(pb.Atk), PetSkillStyle.Fmt(pb.Hp)), PetSkillStyle.C("ink"));
             LineHeight.Apply(pt, "skd_passive_lh");   // T354 12회차 — 정본 5255 `.skd-passive { line-height: 1.15 }`(알약 안 글자)
             UiKit.Fill(pt.rectTransform);
             TextMeshProUGUI pl = PetSkillKit.Text(c, "skd-passive-label", TextKind.Sub, PetSkillStyle.T("skd_passive_label"), PetSkillStyle.C("ink"), TextAlignmentOptions.Left);
-            UiKit.Place(pl.rectTransform, PetSkillStyle.Px("skd_passive_pad_rem"), pillY - PetSkillStyle.Rem(0.25f) - starH * 1.2f, w, starH * 1.2f);
+            UiKit.Place(pl.rectTransform, padX + PetSkillStyle.Px("skd_passive_pad_rem"), pillY - PetSkillStyle.Rem(0.25f) - starH * 1.2f, inner, starH * 1.2f);   // T550 — 라벨도 카드 패딩 뒤부터 · 폭은 `inner`
         }
     }
 }
