@@ -81,23 +81,35 @@ namespace Forge.Tests.PlayMode
             //   `MaskableGraphic` 은 `OnEnable` 에서 제 `RectMask2D` 에 **등록**된다 — 한 번도 켜진 적 없는 겹은
             //   클립 대상 목록에 아예 없어서 `hasRectClipping` 이 false 다(마스크 탓이 아니다 · 연출은 켜질 때 등록된다).
             //   그래서 **켜진 겹**만 센다. 그래도 어긋나면 **이름을 같이 찍는다** — 다음 사람이 그 자리를 바로 본다.
+            // ⚠ **한 프레임만 보고 세지 마라 — 4차 수리(3차 판정 런 1458 이 «188 중 187 · 안 걸린 겹 `sr-reflect`» 로 넘어졌다)**:
+            //   클립은 `RectMask2D.PerformClipping` 이 **캔버스 갱신**에서 물리고, 겹이 새로 등록된 프레임에는
+            //   아직 안 물려 있다(유니티는 등록 때 `m_ForceClip` 을 세워 **다음** 갱신에 물린다). 바닥 반사는
+            //   제 Image 를 꺼 두고 판을 구운 뒤 **그 자리에서 켜므로**(`SummonFx` 319~333) 꼭 그 경계에 걸린다.
+            //   그래서 **몇 프레임 지켜본다** — 끝까지 안 걸리면 그때가 진짜 결함이고 이름이 찍힌다.
             int seen = 0, clipped = 0, additive = 0, addClipped = 0;
             List<string> loose = new List<string>();
-            foreach (MaskableGraphic g in v.GetComponentsInChildren<MaskableGraphic>(true))
+            for (int frame = 0; frame < 12; frame++)
             {
-                if (g.canvasRenderer == null || !g.isActiveAndEnabled) continue;
-                seen++;
-                if (g.canvasRenderer.hasRectClipping) clipped++;
-                else if (loose.Count < 8) loose.Add(g.name);
-                if (g.material != null && g.material.shader != null
-                    && g.material.shader.name == CraftFxPoly.ScreenShaderName)
+                seen = 0; clipped = 0; additive = 0; addClipped = 0;
+                loose.Clear();
+                foreach (MaskableGraphic g in v.GetComponentsInChildren<MaskableGraphic>(true))
                 {
-                    additive++;
-                    if (g.canvasRenderer.hasRectClipping) addClipped++;
-                    else if (!loose.Contains(g.name) && loose.Count < 8) loose.Add(g.name);
+                    if (g.canvasRenderer == null || !g.isActiveAndEnabled) continue;
+                    seen++;
+                    bool rc = g.canvasRenderer.hasRectClipping;
+                    if (rc) clipped++;
+                    else if (loose.Count < 8) loose.Add(g.name);
+                    if (g.material != null && g.material.shader != null
+                        && g.material.shader.name == CraftFxPoly.ScreenShaderName)
+                    {
+                        additive++;
+                        if (rc) addClipped++;
+                    }
+                    Assert.IsTrue(g.maskable,
+                        "«" + g.name + "» 이 `maskable = false` 다 — 앱 틀의 클립이 그 겹을 못 자른다(T541)");
                 }
-                Assert.IsTrue(g.maskable,
-                    "«" + g.name + "» 이 `maskable = false` 다 — 앱 틀의 클립이 그 겹을 못 자른다(T541)");
+                if (seen > 10 && seen == clipped && additive > 0 && additive == addClipped) break;
+                yield return null;
             }
             Assert.Greater(seen, 10, "연출 겹을 하나도 못 찾았다 — 잰 수 " + seen);
             Assert.AreEqual(seen, clipped,
