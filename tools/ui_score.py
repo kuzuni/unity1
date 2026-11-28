@@ -941,6 +941,8 @@ STALE_REF_NOTES = [
     u"⚑ **등재문을 한 칸 바로잡는다**: 66회차는 «옆 주황 띠는 **같은 꼴**인데 파랑만 다르다» 로 적었는데, 재 보니 **주황도 갈렸다**(#ff9a00 ↔ #f2a93c). 곧 이 자리는 «파랑 하나» 가 아니라 **머리 행 두 칸을 정본이 함께 다시 칠한 것**이고 클론이 **둘 다** 따랐다. "
     u"⚑ **같은 화면의 다른 후보와 섞지 마라** — `#341cff` ↔ 원작 (47,25,148)(13,352화소)은 **같은 배너 파랑이 자리만 밀린 것**이다(검수 Q 53·55회차가 눈으로 깠다). "
     u"⚑ **`--pp-blue` 를 원작 쪽으로 돌리지 마라** — 정본이 **일부러 갈라 둔 두 파랑**이고 클론이 둘 다 따랐다. 돌리면 §1 위반이고 그 토큰을 쓰는 자리가 한꺼번에 움직인다(쪽지 25 가 같은 토큰의 다른 얼굴이다)."),
+    (u'아바타·상대 몹은 **샷마다 다른 종**이다 — 그 스프라이트의 색을 CSS 면 색과 **겹쳐 읽지 마라** · `profile` 의 금색 허리띠(기사 투구) ↔ 원작 **티렉스** · `league-challenge` 의 모자 배지(경찰모) ↔ 원작 **날개 캐릭터** · 아바타는 **세이브**지 배치가 아니다',
+    u"아바타 스프라이트 색: 검수 Q 67회차가 세 회차(65·66·67) 찍힌 `profile` **#ffd54f**(차 179 · 50화소 · x 24.4~25.7%W y 28.0~28.6%H)를 눈으로 깠다 — 그 자리는 **프로필 아바타**고 클론 아바타는 **기사 투구 몹**이라 그 **금색 허리띠**가 (255,213,79) 36화소인데 원작 아바타는 **초록 티렉스**라 같은 자리가 (114,136,33)·(78,107,10) 올리브다. 같은 묶음의 `league-challenge` **#ffd54f**(차 66 · 24화소 · x 21.1~22.4%W y 46.0~46.2%H)도 **똑같은 꼴**이다 — 클론 상대는 **경찰모 캐릭터**(모자 배지가 금색) ↔ 원작은 **흰 머리 날개 캐릭터**. 상대 목록은 **세이브·데이터**다. ⚑ **뿌리가 정본 소스에 있다** — `js/avatars.js` **67** `gold: '#ffd54f', goldDk: '#c99a12',` 곧 **아바타 팔레트의 금색이 CSS 면 색 `#ffd54f` 와 바이트가 같다**(`css/style.css` **119** `.currency-pills .pill.coin` · **672** `.btn.on` · 클론 `Assets/Forge/catalog.json` **63** `coin` · **75** `tab_active`). `--scan-ref` 는 **색만 보고 훑으므로** 면 화소와 스프라이트 화소를 가를 길이 **없다**. ⚑ **T539 의 셋째 잣대가 이 갈래에서 정반대를 말한다**: 그 줄은 «원작 샷 어디에도 그 색이 없다 — «색이 다르다» 가 거의 확실하다» 로 **몫을 먼저 뗀다**. 그런데 원작에 그 색이 없는 까닭은 **원작 아바타가 다른 몹이라서**다 — 잣대가 틀린 것이 아니라 **갈래가 하나 모자란다**(T535 «승천 줄 = 세이브가 다른 것» 과 같은 가족). 그래서 이 회차가 **셋째 잣대에 곁줄**을 붙였다: 후보 색이 **아바타 팔레트에도 있으면** «이 색은 아바타 팔레트의 `이름` 이다 — 스프라이트일 수 있다» 를 **약한 말투로** 알린다(몫을 떼지도 접지도 않는다 · 결정 873 의 말투 · 면이면서 팔레트인 바이트가 여럿이라 **가리는 자가 아니라 알리는 자**다). ⚑ **아바타 종을 원작에 맞추려 들지 마라** — 원작 샷의 아바타는 그때 그 계정의 **세이브**고 클론 촬영 세이브는 제 것이다. 맞추면 **없는 결함**을 쫓는 것이다. ⚑ **`#ffd54f` 를 표에서 빼지 마라** — 정본이 **면에도** 못박은 색이다(119·672·691). 빼면 **진짜 면 자리**가 훑기에서 사라진다."),
 ]
 
 
@@ -954,6 +956,11 @@ STALE_REF_NOTES = [
 # ⓒ 정본 사본이 옆에 있으면 **실물에서 바늘 전부가 아직 있는지** 를 본다(사본이 없으면 그 칸만 건너뛴다 —
 # `gate.sh`·CI 의 자기 검사 잡에는 정본 clone 이 없다).
 STALE_REF_EVIDENCE = {
+    u'아바타·상대 몹은 **샷마다 다른 종**이다': (
+        (u"js/avatars.js", 67, u"gold: '#ffd54f', goldDk: '#c99a12',"),
+        (u"css/style.css", 119, u".currency-pills .pill.coin { color: #ffd54f; }"),
+        (u"css/style.css", 672, u".btn.on { background: #4a3a10; border-color: #ffd54f; color: #ffd54f; }"),
+    ),
     u"패스 «무료/유료» 머리 띠 **두 칸**": (
         (u"css/style.css", 2764, u".pass-header-row span:first-child { background: var(--pp-blue); padding: .2rem 0; line-height: 1; border-right: var(--ol3) solid var(--pp-line); }"),
         (u"css/style.css", 2765, u".pass-header-row span:last-child { background: #f2a93c; padding: .2rem 0; line-height: 1; }"),
@@ -1625,6 +1632,41 @@ def _note_screens():
     return out
 
 
+#: T544 — 정본 아바타 팔레트 파일(«이름: '#rrggbb'» 칸이 거기 있다).
+AVATARS_JS = os.path.join(REPO, ".wwwww-src", "web", "js", "avatars.js")
+_AV_PAL = [None]
+_AV_PAL_RE = re.compile(r"([A-Za-z][A-Za-z0-9_]*)\s*:\s*'#([0-9a-fA-F]{6})'")
+
+
+def avatar_palette(text=None):
+    """T544 — 정본 **아바타 팔레트** → {(r,g,b): 이름} (`js/avatars.js` 의 «이름: '#rrggbb'» 칸).
+
+    까닭: 아바타·상대 몹은 **샷마다 다른 종**이라(세이브다) 그 스프라이트의 색이 «원작 샷 어디에도
+    없는 색» 으로 올라온다 — 그런데 `--scan-ref` 는 **색만 보고 훑으므로** 면 화소와 스프라이트 화소를
+    가를 길이 없다. 실례가 `gold: '#ffd54f'`(`avatars.js` 67)인데 그 바이트는 정본이 **면에도** 못박은
+    색이다(`style.css` 119·672). 그래서 이 표는 **가리는 자가 아니라 알리는 자**다 — 후보를 접지도,
+    차례를 바꾸지도 않고 «스프라이트일 수 있다» 를 약한 말투로 덧붙이는 데만 쓴다(쪽지 31 · 결정 873).
+    정본 사본이 없으면 **빈 표**다(게이트·CI 의 자기 검사엔 clone 이 없다 — 조용히 건너뛴다).
+    """
+    live = text is None                   # 실물에서 읽는 길인가(그때만 캐시한다)
+    if live:
+        if _AV_PAL[0] is not None:
+            return _AV_PAL[0]
+        try:
+            with open(AVATARS_JS, "rb") as f:
+                text = f.read().decode("utf-8", "replace")
+        except Exception:
+            _AV_PAL[0] = {}
+            return _AV_PAL[0]
+    pal = {}
+    for name, hx in _AV_PAL_RE.findall(text):
+        rgb = (int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16))
+        pal.setdefault(rgb, name)          # 같은 바이트가 여러 이름이면 **먼저 적힌 이름**을 쓴다
+    if live:
+        _AV_PAL[0] = pal
+    return pal
+
+
 #: T545 — 쪽지 글에서 «색» 을 알아보는 눈: `#rrggbb` 또는 `(r,g,b)`. 색 갈래 후보를 덮을 자격의 잣대다.
 NOTE_COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}\b|\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)")
 
@@ -1770,6 +1812,13 @@ def _scan_rows(rows, table, limit=10, refhits=None):
                 tail += u" · **원작 샷 어디에도 그 색이 없다 — «색이 다르다» 가 거의 확실하다**"
             elif rh:
                 tail += u" · 원작에 그 색이 %d화소 있다(자리는 이것으로 못 가린다)" % rh
+        # T544 — 아바타·상대 몹은 **샷마다 다른 종**이다(세이브다). 그 스프라이트 색이 «원작에 없는 색» 으로
+        #   올라오는데 면 색이면서 팔레트 색인 바이트가 여럿이라, **가리지 않고 알린다** — 약한 말투 ·
+        #   고르는 몫도 차례도 안 바꾼다(쪽지 31 · 결정 873 의 «제 한계를 제 입으로»).
+        _pal_name = avatar_palette().get(tuple(rgb))
+        if _pal_name:
+            tail += (u" · 이 색은 **정본 아바타 팔레트**에도 있다(`avatars.js` `%s`) — "
+                     u"면이 아니라 **스프라이트**일 수 있다(쪽지 31)" % _pal_name)
         if note[0] is not None:
             if note[1]:
                 tail += u" · **이미 적힌 자리**(`--notes` %d번째 — 다시 파지 마라)" % note[0]
@@ -3930,6 +3979,31 @@ def self_test():
     chk(len(STALE_REF_NOTES) >= 2
         and all(len(t) == 2 and t[0] and u"정본" in t[1] for t in STALE_REF_NOTES),
         u"«원작 샷이 지금 정본과 다른 자리» 주석 %d개가 (한 줄, 자세히) 꼴로 살아 있다" % len(STALE_REF_NOTES))
+
+    # ⑩-a-T544 아바타 팔레트 — 스프라이트 색과 CSS 면 색이 **같은 바이트**인 갈래를 알리는 자
+    _avtxt = (u"const PAL = {\n"
+              u"    white: '#ffffff', bone: '#f0e4cf',\n"
+              u"    gold: '#ffd54f', goldDk: '#c99a12',\n"
+              u"    coinAlias: '#ffd54f',\n"            # 같은 바이트 둘째 이름
+              u"    notacolor: 'gold', shade: hex(0.4),\n"   # 색이 아닌 칸은 안 센다
+              u"};\n")
+    _av = avatar_palette(_avtxt)
+    chk(_av.get((255, 213, 79)) == u"gold" and _av.get((255, 255, 255)) == u"white",
+        u"T544 아바타 팔레트를 «이름: '#rrggbb'» 칸에서 읽는다(gold = #ffd54f)")
+    chk(len(_av) == 4,
+        u"T544 색이 아닌 칸은 안 센다 · 같은 바이트는 **먼저 적힌 이름**으로 한 칸이다 (읽은 칸 %d)" % len(_av))
+    chk(avatar_palette(u"// 색이 한 칸도 없다") == {},
+        u"T544 팔레트가 없으면 **빈 표**다 — 정본 사본이 없는 자리(게이트·CI)에서 조용히 건너뛴다")
+    # 쪽지 31 자신이 ⓐ 색을 적었고 ⓑ 두 화면을 이름으로 짚는다 — 그래야 T545 의 «색을 안 적은 쪽지» 가 아니다
+    _av_note = [t for t in STALE_REF_NOTES if u"아바타" in t[0] and u"샷마다 다른 종" in t[0]]
+    chk(len(_av_note) == 1 and bool(NOTE_COLOR_RE.search(_av_note[0][0] + u" " + _av_note[0][1])),
+        u"T544 쪽지가 색(#ffd54f·(255,213,79) 꼴)을 제 글에 적었다 — 색 후보를 덮을 자격이 있는 줄이다")
+    _av_i = STALE_REF_NOTES.index(_av_note[0]) + 1 if _av_note else 0
+    chk(_note_screens().get(_av_i) == set([u"profile", u"league-challenge"]),
+        u"T544 쪽지의 화면 칸이 `profile`·`league-challenge` 둘이다(글에서 저절로 나온다 · 결정 919)")
+    chk(note_head(_av_note[0][0]) in STALE_REF_EVIDENCE
+        and len(STALE_REF_EVIDENCE[note_head(_av_note[0][0])]) == 3,
+        u"T544 근거 바늘 셋(avatars.js 67 · style.css 119 · 672)이 기계가 읽는 칸에 있다")
 
     # ⑩-b 낡은 샷 화면 표: 이름마다 까닭이 있고, 그 화면은 «다음 볼 화면» 정렬에서 맨 뒤로 간다(T28 81회차)
     chk(bool(STALE_SCREENS) and all(isinstance(k, type(u"")) and v for k, v in STALE_SCREENS.items()),
