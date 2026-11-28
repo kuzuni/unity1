@@ -127,16 +127,29 @@ namespace Forge.Game.Ui
                 // 정본 694 `.upg-progress { border-radius: .55rem }` — 클론은 .5 였다(T345 21회차 · 표 upg_progress_r_rem)
                 float progR = RadiusUi.Px("upg_progress_r_rem");
                 // T178 39회차 — 정본 8798/8803(aaa-skin ⓖ)이 7992 트랙 홈·7953 채움 광택을 `none` 으로 끈다 — 38회차 겹 둘을 걷었다(트랙·채움 = 색 한 칸 · 플랫 매트).
-                //   40회차 — 8798 하드 키라인(테 안쪽 · 채움 아래) + 8812 분절 눈금(채움 위 · 글자 upg-time 아래) · ⚠ 테 자는 track↔upg-fill 두 Rounded 를 420자 창에서 짝짓는다.
+                //   40회차 — 8798 하드 키라인(테 안쪽 · 채움 아래) + 8812 분절 눈금(채움 위 · 글자 upg-time 아래) · ⚠ 테 자는 track ↔ **자르개**(T548 뒤 `fill-clip` · 전엔 `upg-fill`) 두 Rounded 를 420자 창에서 짝짓는다 — 채움은 이제 반지름 0 이라 그 짝이 아니다.
+                // T548 — 정본 694~697 `.upg-progress { … border-radius: .55rem; **overflow: hidden** }` + 699 `#upg-fill { position: absolute; left: 0; top: 0; height: 100%; width: 0 }`:
+                //   **자르는 쪽이 둥글고 채움은 네모다**(699 에 반지름 선언이 **없다** · 5162 `.fi-prog #upg-fill` 은 색만 덮는다). 곧 둥근 것은 **트랙이 자른 왼끝뿐**이고 오른끝은 네모로 끊긴다.
+                //   클론은 채움에 `Rounded` 를 걸어 **양끝**을 제가 굽고 있었다 — 부분 채움에서만 갈리는 자리라 T33 96·97회차가 못 쟀고 T546 1회차가 화소로 쟀다
+                //   (런 1466 · 채움 61.5% · 끝에서 0·1·2번째 열 9·11·13화소 ↔ 네모 예측 13·13·13 · 둥근 예측 8.4·10.9·12.2 → 어긋남 네모 6.0 ↔ 둥글다 1.5).
+                //   고친 꼴 = 정본 그대로 **둥근 자르개 + 네모 채움**: 자르개는 `Mask`(SurfaceArt 가 «border-radius 가 background 를 같이 자른다» 에 쓰는 그 관용구 · `showMaskGraphic = false` 로 꼴만 쓴다)이고
+                //   안의 채움은 **반지름 0** 이다. 100% 에서는 채움이 자르개 끝까지 차서 오른끝도 둥글어진다 — 그것도 정본과 같다(그래서 촬영 샷의 99.64% 가 양끝 둥글게 보였다).
+                //   ⚠ 자르개는 **채움이 섰던 형제 자리**에 둔다 — 키라인은 채움 **아래**, 분절 눈금·글자는 **위**(T178 40회차)라 그 차례가 흔들리면 안 된다.
+                //   ⚠ 이 블록은 **track 위에** 둔다 — 테 자(`tools/check_box_borders.py`)가 track 의 닫는 괄호 뒤 **420자** 안에서 안쪽 면 `Rounded`(= 자르개)를 찾는다.
+                //      둘 사이에 긴 주석을 끼우면 그 창을 넘어 «테 없음» 으로 빨개진다(이 회차에 한 번 겪었다).
                 Image track = UiKit.Rounded(prog, "track", "pp_line", progR);
                 RectTransform kl = UiKit.Box(prog, "keyline-box"); PopupKit.Inset(kl, PopupKit.Line);
                 SurfaceArt.Keyline(kl, "keyline", "gauge", rem * 1.6f, rem * 1.6f, progR - PopupKit.Line, PopupKit.Line);
                 double frac = Math.Min(1, Math.Max(0, 1 - remain / h.Engine.UpgradeTime(info)));
-                Image fill = UiKit.Rounded(prog, "upg-fill", "pp_blue", progR - PopupKit.Line);
+                // T548 — 자르개(위 블록).
+                Image clip = UiKit.Rounded(prog, "fill-clip", "pp_blue", progR - PopupKit.Line);
+                PopupKit.Inset(clip.rectTransform, PopupKit.Line);
+                clip.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+                Image fill = UiKit.Panel(clip.rectTransform, "upg-fill", "pp_blue");
                 fill.rectTransform.anchorMin = new Vector2(0f, 0f);
                 fill.rectTransform.anchorMax = new Vector2((float)frac, 1f);
-                fill.rectTransform.offsetMin = new Vector2(PopupKit.Line, PopupKit.Line);
-                fill.rectTransform.offsetMax = new Vector2(-PopupKit.Line, -PopupKit.Line);
+                fill.rectTransform.offsetMin = Vector2.zero;
+                fill.rectTransform.offsetMax = Vector2.zero;
                 RectTransform tk = UiKit.Box(prog, "seg-box"); PopupKit.Inset(tk, PopupKit.Line);
                 SurfaceArt.SegTicks(tk, "seg-ticks", "gauge_seg", PopupKit.Line2, rem * 1.6f - PopupKit.Line * 2f);
                 TextMeshProUGUI tt = UiKit.Text(prog, "upg-time", TextKind.Sub, NumFmt.FmtTime(remain), "stage_ink");

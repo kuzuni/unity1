@@ -39,11 +39,17 @@ namespace Forge.Tests.PlayMode
         const double TargetFrac = 0.62;
 
         /// <summary>
-        /// **이번 실측의 답** — 클론 채움은 오른끝도 **둥글다**(정본은 네모 · T33 96회차).
-        /// 고치는 작업(채움을 네모로 굽고 트랙으로 자르기)이 이 상수를 `false` 로 뒤집어야 한다 — 안 뒤집으면 아래 자가 빨개져
-        /// «고쳤는데 기록이 안 따라왔다» 를 그 자리에서 잡는다. 곧 이 줄은 **기록이 아니라 빗장**이다.
+        /// **오른끝 — 네모여야 한다**(T548 이 정본 꼴로 고쳤다: 둥근 자르개 + 네모 채움 · 정본 699 `#upg-fill` 에 반지름 선언이 없다).
+        /// T546 1회차의 실측은 `true`(둥글다)였고 **그것이 고칠 거리였다** — 런 1466 · 끝에서 0·1·2번째 열 9·11·13화소 ↔ 네모 예측 13·13·13.
+        /// 이 줄은 **기록이 아니라 빗장**이다: 채움이 다시 제 모서리를 굽기 시작하면 아래 자가 그 자리에서 빨개진다.
         /// </summary>
-        const bool CloneRoundsRightEnd = true;
+        const bool RoundsRightEnd = false;
+
+        /// <summary>
+        /// **왼끝 — 둥글어야 한다**. 정본은 `.upg-progress` 의 `border-radius` + `overflow: hidden` 이 채움의 왼끝을 **같이 깎는다**(696·697).
+        /// 곧 «오른끝이 네모다» 만 재면 **자르개를 아예 걷어내도 초록**이 된다 — 반대쪽을 같이 잡는 칸이 이것이다(결정 948 의 결).
+        /// </summary>
+        const bool RoundsLeftEnd = true;
 
         private static IEnumerator Boot()
         {
@@ -125,6 +131,24 @@ namespace Forge.Tests.PlayMode
                       + "px = " + (ratio * 100.0f).ToString("0.0") + "% · 트랙 높이 " + track.rect.height.ToString("0.0") + "px");
             Assert.Greater(ratio, 0.20f, "부분 채움이어야 한다(판정: 트랙 폭의 20~80%)");
             Assert.Less(ratio, 0.80f, "부분 채움이어야 한다(판정: 트랙 폭의 20~80%)");
+
+            // T548 판정 ⓓ — 채움 **위**의 세 겹이 여전히 위다(T178 40회차: 키라인은 채움 **아래** · 분절 눈금·글자는 **위**).
+            //   자르개(`fill-clip`)를 끼울 때 가장 쉽게 깨지는 자리라 상자 수로 못박는다 — 화면을 그릴 필요가 없다.
+            RectTransform clip = fill.parent as RectTransform;
+            Assert.IsNotNull(clip, "채움의 부모");
+            Assert.AreEqual("fill-clip", clip.name, "채움은 자르개 안에 선다(정본 `.upg-progress { overflow: hidden }` 자리)");
+            Assert.AreSame(prog, clip.parent, "자르개는 진행바 칸의 직접 자식이다");
+            Assert.IsNotNull(clip.GetComponent<Mask>(), "자르개에 `Mask` 가 걸려 있어야 둥근 꼴로 자른다");
+            Assert.IsFalse(clip.GetComponent<Mask>().showMaskGraphic, "자르개는 꼴만 쓰고 안 그린다");
+            Assert.IsNull(fill.GetComponent<Image>().sprite, "채움은 **반지름 0** 네모여야 한다(정본 699 에 반지름 선언이 없다) — 둥근 9-슬라이스가 걸려 있으면 T548 이 되돌아간 것이다");
+            RectTransform kl = Named(prog, "keyline-box"), seg = Named(prog, "seg-box"), tt = Named(prog, "upg-time");
+            Assert.IsNotNull(kl, "하드 키라인 틀(keyline-box)");
+            Assert.IsNotNull(seg, "분절 눈금 틀(seg-box)");
+            Assert.IsNotNull(tt, "남은시간 글자(upg-time)");
+            Assert.Less(kl.GetSiblingIndex(), clip.GetSiblingIndex(), "키라인은 채움 **아래**(T178 40회차 · 정본 8798)");
+            Assert.Greater(seg.GetSiblingIndex(), clip.GetSiblingIndex(), "분절 눈금은 채움 **위**(정본 8812)");
+            Assert.Greater(tt.GetSiblingIndex(), seg.GetSiblingIndex(), "글자는 눈금 위");
+            Assert.Less(Named(prog, "track").GetSiblingIndex(), kl.GetSiblingIndex(), "트랙이 맨 아래");
         }
 
         /// <summary>
@@ -179,14 +203,16 @@ namespace Forge.Tests.PlayMode
             Debug.Log("[T546] " + info);
 
             // 고원(채움이 온전히 서는 열의 높이)과 오른끝 열들.
-            int plateau = 0, right = -1;
+            int plateau = 0, right = -1, left = -1;
             for (int i = 0; i < cols.Length; i++)
             {
                 if (cols[i] > plateau) plateau = cols[i];
-                if (cols[i] > 0) right = i;
+                if (cols[i] > 0) { right = i; if (left < 0) left = i; }
             }
             Assert.Greater(plateau, 6, "채움이 화면에 거의 안 칠해졌다 — " + info);
             Assert.Greater(right, 4, "채움 오른끝을 못 찾았다 — " + info);
+            Assert.GreaterOrEqual(left, 0, "채움 왼끝을 못 찾았다 — " + info);
+            Assert.Greater(right - left, 8, "채움이 너무 좁아 양끝을 따로 못 잰다(왼 " + left + " · 오른 " + right + ") — " + info);
 
             // 화면 자 — 상자 px → 화면 px 비(촬영 해상도가 기준 캔버스와 달라도 셈이 산다).
             float scale = plateau / Mathf.Max(1f, fill.rect.height);
@@ -195,13 +221,34 @@ namespace Forge.Tests.PlayMode
                       + " · 둥근 가설의 반지름 " + r.ToString("0.0") + "화소");
             if (r < 3f) Assert.Ignore("단면을 가릴 만큼 막대가 작다(반지름 " + r.ToString("0.0") + "화소) — 해상도를 올려야 잴 수 있다");
 
-            // 두 가설을 같이 세운다 — 네모: 끝 열도 고원 그대로 / 둥글다: 반지름 r 의 원호만큼 줄어든다.
+            // 두 가설을 같이 세워 **양끝**을 각각 가린다 — 네모: 끝 열도 고원 그대로 / 둥글다: 반지름 r 의 원호만큼 줄어든다.
+            bool rRight = EndVerdict(cols, right, -1, plateau, r, "오른끝");
+            bool rLeft = EndVerdict(cols, left, +1, plateau, r, "왼끝");
+
+            Assert.AreEqual(RoundsRightEnd, rRight,
+                "채움 **오른끝**이 " + (rRight ? "둥글다" : "네모다") + " 로 재졌는데 이 자의 기록(RoundsRightEnd)은 "
+                + (RoundsRightEnd ? "둥글다" : "네모다") + " 다. 정본 699 `#upg-fill` 에는 반지름 선언이 없다 — 채움이 다시 제 모서리를 굽기 시작했으면 "
+                + "그 자리를 고쳐라(T548). 기록을 바꿔 자를 조용히 만들지 마라.");
+            Assert.AreEqual(RoundsLeftEnd, rLeft,
+                "채움 **왼끝**이 " + (rLeft ? "둥글다" : "네모다") + " 로 재졌는데 이 자의 기록(RoundsLeftEnd)은 "
+                + (RoundsLeftEnd ? "둥글다" : "네모다") + " 다. 정본은 `.upg-progress` 의 둥근 모서리가 `overflow: hidden` 으로 채움 왼끝을 **같이 깎는다**(696·697) — "
+                + "자르개(`fill-clip` 의 `Mask`)가 빠졌거나 네모가 됐을 자리다.");
+        }
+
+
+        /// <summary>
+        /// 한쪽 끝의 **세로 단면**을 «네모 ↔ 둥글다» 두 가설에 대어 어긋남이 작은 쪽을 돌려준다(결정 948).
+        /// <paramref name="step"/> 는 끝에서 안쪽으로 가는 방향(오른끝 −1 · 왼끝 +1)이다.
+        /// 한쪽이 **진 쪽의 절반 미만**으로 이기지 않으면 «이 단면으로는 못 가린다» 로 빨개진다 — 흐린 그림을 답으로 적지 않는다.
+        /// </summary>
+        static bool EndVerdict(int[] cols, int edge, int step, int plateau, float r, string label)
+        {
             int probe = 3;
             double eSquare = 0, eRound = 0;
-            StringBuilder sb = new StringBuilder();
+            StringBuilder sb = new StringBuilder(label).Append(": ");
             for (int d = 0; d < probe; d++)
             {
-                int got = cols[right - d];
+                int got = cols[edge + step * d];
                 double dx = d + 0.5;                     // 끝에서 d 번째 열의 가운데
                 double half = (plateau * 0.5 - r) + (dx < r ? System.Math.Sqrt(System.Math.Max(0.0, r * r - (r - dx) * (r - dx))) : r);
                 double pred = System.Math.Min(plateau, System.Math.Max(0.0, half * 2.0));
@@ -210,20 +257,15 @@ namespace Forge.Tests.PlayMode
                 sb.Append("끝에서 ").Append(d).Append("번째 열 ").Append(got).Append("화소(네모 예측 ").Append(plateau)
                   .Append(" · 둥근 예측 ").Append(pred.ToString("0.0")).Append(") ");
             }
-            Debug.Log("[T546] " + sb.ToString() + "· 어긋남 네모 " + eSquare.ToString("0.0") + " vs 둥글다 " + eRound.ToString("0.0"));
-
             bool rounded = eRound < eSquare;
+            sb.Append("· 어긋남 네모 ").Append(eSquare.ToString("0.0")).Append(" vs 둥글다 ").Append(eRound.ToString("0.0"))
+              .Append(" → ").Append(rounded ? "둥글다" : "네모다");
+            Debug.Log("[T546] " + sb.ToString());
             Assert.AreNotEqual(eRound, eSquare, "두 가설의 어긋남이 같다 — 이 단면으로는 못 가린다(" + sb.ToString() + ")");
             double win = rounded ? eRound : eSquare, lose = rounded ? eSquare : eRound;
-            Assert.Less(win, lose * 0.5, "한쪽이 확실히 이기지 않았다(네모 " + eSquare.ToString("0.0") + " vs 둥글다 " + eRound.ToString("0.0")
-                       + ") — 흐린 그림을 둥글다고 읽으면 안 된다 · " + sb.ToString());
-
-            Assert.AreEqual(CloneRoundsRightEnd, rounded,
-                "채움 오른끝이 " + (rounded ? "둥글다" : "네모다") + " 로 재졌는데 이 자의 기록(CloneRoundsRightEnd)은 "
-                + (CloneRoundsRightEnd ? "둥글다" : "네모다") + " 다. 채움을 정본 꼴(네모 채움 + 둥근 트랙으로 자르기)로 고쳤다면 "
-                + "그 커밋이 이 상수를 뒤집어야 한다 — " + sb.ToString());
+            Assert.Less(win, lose * 0.5, "한쪽이 확실히 이기지 않았다 — 흐린 그림을 답으로 적지 마라(" + sb.ToString() + ")");
+            return rounded;
         }
-
         /// <summary>
         /// 칸 하나를 화면에 그려 **열마다** 채움 색 화소 수를 센다(왼→오). 길은 T87 `ForgeUiTests.CountPixels` 와 같다
         /// (카메라 사본 → RenderTexture → ReadPixels · 배치모드에서 옳은 유일한 길 · 재는 카메라는 URP 후처리를 끈다 — 런 562 결정 564).
