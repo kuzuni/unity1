@@ -104,6 +104,17 @@ namespace Forge.Game.Ui
             float line3 = UiKit.L("line3_px");
 
             App = UiKit.Box(transform, "app");
+            // T541 — 정본 **43~46** `#app { position: relative; … overflow: hidden }`: 앱 틀이 **제 상자 밖을 자른다**.
+            //   클론엔 그 한 겹이 없어서 소환 결과 연출(빛줄기·별·먼지)이 **앱 상자 좌우로 새 나갔다** —
+            //   9:16 에서는 앱이 화면을 채워 안 보이고 **레터박스가 생기는 넓은 화면에서만** 보인다
+            //   (T33 95회차 실측 · 진단 샷 `t179-summon` 640×480 의 앱 상자 밖 검정 아닌 화소 **25,842** · `t179-reflect` **23,686** ·
+            //    여백 있는 다른 진단 샷 열하나는 전부 0). 정본은 그 위에 층마다 또 `overflow:hidden` 을 두지만
+            //   (5709·5967·5992·6014·6028) **앱 틀 한 겹이 그 아홉을 한꺼번에** 가둔다 — 가장 적은 손이 여기다.
+            //   ⚠ **3D 세계는 이 마스크에 안 걸린다**(`World` 는 `Camera.main` 이 그리는 씬이고 이 캔버스의 자식이 아니다) —
+            //     그래서 `t173-boss-warn` 의 여백 화소(세계 · 일부러 그런 것 · §1)는 **그대로여야 한다**.
+            //   ⚠ 가산 겹도 잘린다: `UiScreen.shader` 가 `UNITY_UI_CLIP_RECT` 를 쓰고 알파에 클립을 곱하는데
+            //     블렌드가 프리멀티플라이(`OneMinusDstColor One`)라 알파 0 이면 **아무것도 더하지 않는다**.
+            App.gameObject.AddComponent<RectMask2D>();
 
             HudLayer = UiKit.Box(App, "game-hud");
             UiKit.Band(HudLayer, 0f, sheetTop);
