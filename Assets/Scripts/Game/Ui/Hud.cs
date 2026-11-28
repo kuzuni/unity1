@@ -32,6 +32,7 @@ namespace Forge.Game.Ui
         private RectTransform track;
         private RectTransform avatarTile;
         private Image avatarPortrait;
+        private Image avatarFace;
         private readonly List<Pip> pips = new List<Pip>();
 
         /// <summary>프로필 카드를 눌렀을 때(프로필 팝업 · 뒤 작업).</summary>
@@ -95,6 +96,7 @@ namespace Forge.Game.Ui
             avatarTile = avRing.rectTransform;
             Image avFace = UiKit.Rounded(avRing.transform, "face", "avatar_bg", avR - avLine);
             Inset(avFace.rectTransform, avLine);
+            avatarFace = avFace;
 
             float tx = av + UiKit.W("card_gap");
             float tw = cardW - tx - UiKit.W("card_pad_r");
@@ -272,13 +274,10 @@ namespace Forge.Game.Ui
                 if (avatarPortrait != null) avatarPortrait.enabled = false;
                 return;
             }
-            if (avatarPortrait == null)
-            {
-                avatarPortrait = UiKit.Panel(avatarTile, "portrait", "avatar_bg");
-                avatarPortrait.type = Image.Type.Simple;
-                avatarPortrait.preserveAspect = true;
-                Inset(avatarPortrait.rectTransform, UiKit.L("line_px") * 2f);
-            }
+            // T33 98회차 — 정본 7222 `.ico.av-ico { width/height: 100%; border-radius: inherit }` + 100 `.profile-card .avatar { overflow: hidden }`:
+            //   초상은 **테 안쪽 흰 면을 꽉 채우고 모서리가 둥글게 잘린다**. 여기선 고리(`avatarTile`)의 자식으로 두고
+            //   ol1*2 만큼만 들였던 터라 자르개가 없었다 — 흰 면을 자르개로 쓰는 공용 길(`PopupKit.Portrait`)로 보낸다.
+            if (avatarPortrait == null) avatarPortrait = PopupKit.Portrait(avatarFace, emoji);
             avatarPortrait.enabled = true;
             avatarPortrait.sprite = portrait;
         }

@@ -138,8 +138,10 @@ namespace Forge.Game.Ui
                     float pickLine = UiKit.L("line2_px");   // T365 4회차 — 정본 3061 `.avatar-pick-btn { border: var(--ol2) … }` = ol2(전엔 ol1)
                     Image face = UiKit.Rounded(rt, "face", on ? "avatar_pick_on" : "avatar_bg", RadiusUi.Px("avatar_pick_r_rem") - pickLine);   // T345 11회차 — 정본 3062 `.avatar-pick-btn` .4rem
                     PopupKit.Inset(face.rectTransform, pickLine);
-                    RectTransform tile = PopupKit.Avatar(rt, "tile", cell * 0.8f, e, rem * 0.3f);
-                    UiKit.Anchor(tile, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, cell * 0.8f, cell * 0.8f);
+                    // T33 98회차 — 정본 3064 `.avatar-pick-btn` 은 **틀이 하나**다: 흰 면 + ol2 테 + .4rem 모서리에
+                    //   `.ico.av-ico`(7229 `width/height: 100%`)가 그 안쪽 칸을 꽉 채운다. 여기 있던 `PopupKit.Avatar`
+                    //   호출은 칸마다 **테를 한 겹 더**(80% 짜리 line+face) 그리고 초상을 20% 줄였다 — 칸 안에 칸이었다.
+                    PopupKit.Portrait(face, e);
                 }
                 y += rows * (cell + gap);
             }

@@ -739,16 +739,26 @@ namespace Forge.Game.Ui
             UiKit.Rounded(rt, "line", "pp_line", radius);
             Image face = UiKit.Rounded(rt, "face", "avatar_bg", Mathf.Max(1f, radius - ln));
             Inset(face.rectTransform, ln);
-            Sprite portrait = UiIcons.Avatar(emoji);
-            if (portrait != null)
-            {
-                Image img = UiKit.Panel(rt, "portrait", "avatar_bg");
-                img.sprite = portrait;
-                img.type = Image.Type.Simple;
-                img.preserveAspect = true;
-                Inset(img.rectTransform, Line * 2f);
-            }
+            Portrait(face, emoji);
             return rt;
+        }
+
+        /// <summary>
+        /// 아바타 틀 안의 도트 초상. 정본 style.css 7222 <c>.ico.av-ico { width: 100%; height: 100%; border-radius: inherit }</c> —
+        /// 초상은 **테 안쪽 칸(=흰 면)을 꽉 채우고** 틀과 같은 반경으로 **모서리가 둥글게 잘린다**(틀의 <c>overflow: hidden</c> 이 한 번 더 받친다:
+        /// 104 <c>.profile-card .avatar</c> · 3001 <c>.profile-avatar-big</c> · 3064 <c>.avatar-pick-btn</c> · 3152 <c>.pinfo-id .avatar</c>).
+        /// 흰 면 자체를 자르개로 쓴다 — <c>showMaskGraphic</c> 이 참이라 면은 그대로 보이고 자식 초상만 그 둥근 꼴로 잘린다(T548 의 둥근 Mask 관용구).
+        /// </summary>
+        public static Image Portrait(Image face, string emoji)
+        {
+            Sprite portrait = UiIcons.Avatar(emoji);
+            if (portrait == null) return null;
+            if (face.GetComponent<Mask>() == null) face.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            Image img = UiKit.Panel(face.rectTransform, "portrait", "avatar_bg");
+            img.sprite = portrait;
+            img.type = Image.Type.Simple;
+            img.preserveAspect = true;
+            return img;
         }
 
         private static Sprite triangle;
