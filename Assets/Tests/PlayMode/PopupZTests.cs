@@ -1,5 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -78,6 +79,42 @@ namespace Forge.Tests.PlayMode
             Assert.Less(toasts, over, "토스트는 탭바 위 모달 층(40)보다 **아래**다 — 정본 30 < 40");
             // 전투 레인은 따로다(정본 1932 가 모달이 열린 동안 19 로 내린다 · T138) — 모달 층보다 아래
             Assert.Less(L.CombatLane.GetSiblingIndex(), under, "전투 레인은 모달 층 아래(정본 19 < 20)");
+            yield return null;
+        }
+
+        /// <summary>
+        /// T33 101회차 — 88회차가 «작은 묶음 아홉» 으로 뽑아 둔 ⓐ: **`.equip-cell` 안 세 층**이다.
+        /// 정본 **927** `.equip-cell[data-age]::before { z-index: 0 }`(DOM 선행이라 썸네일 뒤) · **935** `.cell-img { z-index: 0 }` ·
+        /// **954~962** `.cell-star { z-index: 1 }` · **936~946** `.cell-lv { z-index: 2 }` — 곧 **별이 Lv 아래**다.
+        /// 클론은 세 자리가 전부 `LvBadge` → `StarBadge` 순으로 불러 **별이 위**였다(유니티는 뒤 형제가 위).
+        /// 이 칸은 둘을 같이 잰다 — ⓐ 차례(별 &lt; Lv)와 ⓑ **그 둘이 실제로 겹치는가**(결정 909 의 ⓒ: 안 겹치면 차례는 화소를 안 바꾼다).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator 장비_칸의_별은_정본_z_대로_Lv_배지_아래에_선다()
+        {
+            yield return Boot();
+            PopupLayer L = PopupLayer.Instance;
+            Assert.IsNotNull(L, "팝업 층");
+            RectTransform tile = UiKit.Box(L.transform, "t33-101-tile");
+            UiKit.Anchor(tile, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, 71f, 71f);
+            // 호출 순서는 **지금 호출부와 같게** 둔다(Lv 먼저 · 별 나중) — 공장이 스스로 맞춰야 참이 된다
+            TextMeshProUGUI lv = ForgeUi.LvBadge(tile, 29.0, 71f);
+            TextMeshProUGUI star = ForgeUi.StarBadge(tile, 2, 71f);
+            Assert.IsNotNull(lv, "Lv 배지");
+            Assert.IsNotNull(star, "★ 배지(별 2개)");
+            Canvas.ForceUpdateCanvases();
+            yield return null;
+            // ⓐ 차례 — 유니티 UI 는 **뒤 형제가 위**라 별의 색인이 Lv 보다 작아야 한다(정본 1 < 2)
+            Assert.Less(star.rectTransform.GetSiblingIndex(), lv.rectTransform.GetSiblingIndex(),
+                "정본 954~962 `.cell-star { z-index: 1 }` < 936~946 `.cell-lv { z-index: 2 }` — 별이 Lv 아래다(뒤 형제가 위)");
+            // ⓑ 겹치는가 — 안 겹치면 차례는 화소를 안 바꾼다(결정 909). 별은 칸 아래끝에 걸터앉고 Lv 는 그 위에 붙는다
+            Vector3[] sc = new Vector3[4], lc = new Vector3[4];
+            star.rectTransform.GetWorldCorners(sc);
+            lv.rectTransform.GetWorldCorners(lc);
+            float sTop = sc[1].y, lBot = lc[0].y;
+            Assert.Greater(sTop, lBot,
+                "별 상자 위끝이 Lv 상자 아래끝보다 높다 = 둘이 겹친다 — 겹치지 않으면 이 차례는 화소를 안 바꾼다(결정 909 ⓒ · 겹침 ≈ .6·글자크기 − .08·칸)");
+            Object.Destroy(tile.gameObject);
             yield return null;
         }
 

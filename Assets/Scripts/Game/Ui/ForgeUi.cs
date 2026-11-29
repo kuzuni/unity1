@@ -264,6 +264,18 @@ namespace Forge.Game.Ui
             PopupKit.Ring(t, "pp_line", 0.25f);
             if (!string.IsNullOrEmpty(shadowKey)) UiKit.TextShadow(t, shadowKey);   // 글자라 TMP 언더레이(T333) — `UnityEngine.UI.Shadow` 는 TMP 메시를 안 잡는다
             UiKit.Anchor(t.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), Vector2.zero, size, t.fontSize * 1.2f);
+            // T33 101회차 — 정본 **936~946** `.equip-cell .cell-lv { z-index: 2 }` ↔ **954~962** `.equip-cell .cell-star { z-index: 1 }`:
+            //   별은 Lv 배지 **아래**다(같은 쌓임 문맥 `.equip-cell` 안의 두 층 · 88회차가 «작은 묶음 아홉» 으로 뽑아 둔 자리).
+            //   클론은 세 자리(`ForgeUi.ItemCard` 328·329 · `PlayerInfoPopup` 351·352 · `ForgeSheet` 282·283)가 전부 `LvBadge` 를
+            //   먼저 부르고 `StarBadge` 를 나중에 불러 **별이 위**였다 — 유니티 UI 는 **뒤 형제가 위**다.
+            //   ⚑ 그리고 **두 상자는 실제로 겹친다**(결정 909 의 ⓒ «겹치는가» 를 수로 답했다): 별은 칸 아래끝에 피벗 가운데로
+            //   걸터앉아 y ∈ [−h/2, +h/2] 이고 Lv 는 y ∈ [.08·size, .08·size + h] 라 겹침 = **.6·글자크기 − .08·size** 다
+            //   (장비 시트 칸 71px · `TextKind.Sub` ≈14.6 기준 **≈3px** · `size < 7.5 × 글자크기` 면 언제나 겹친다).
+            //   둘 다 검정 링(`PopupKit.Ring` 0.25)을 쓰므로 그 띠에서 **뒤에 그린 쪽이 이긴다**.
+            //   ⚠ 호출 순서에 기대지 않고 **여기서** 맞춘다 — 새 호출부가 늘어도 저절로 맞고, 이미 아래면 안 건드린다.
+            Transform lvSib = tile.Find("lv");
+            if (lvSib != null && t.rectTransform.GetSiblingIndex() > lvSib.GetSiblingIndex())
+                t.rectTransform.SetSiblingIndex(lvSib.GetSiblingIndex());
             return t;
         }
 
