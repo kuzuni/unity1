@@ -162,8 +162,18 @@ namespace Forge.Tests.PlayMode
         {
             yield return Boot();
             if (NoGraphics()) Assert.Ignore("그래픽 장치가 없다 — 화소는 CI 의 유니티 잡이 본다");
+            // ⚠ 런 **1506** 에서 이 자리가 «던전 상세 팝업 Expected: not null» 로 빨갰다 — 고친 쪽이 아니라 **내 차림이 틀렸다**.
+            //   새 세이브에선 «hammer» 가 **잠겨 있어** `Open` 이 토스트만 내고 돌아간다(그 사실을 `DungeonStageRowTests` 48행이 이미 적어 뒀다 · 런 952).
+            //   그래서 남들과 같은 길로 연다 — 해금 수를 세우고 탭을 던전으로 돌린 **뒤** 연다.
+            for (int i = 0; i < 600 && DungeonUiHost.Instance == null; i++) yield return null;
+            Assert.IsNotNull(DungeonUiHost.Instance, "던전 호스트");
+            DungeonUiHost.Instance.S.BestChapter = 5;
+            DungeonUiHost.Instance.S.BestStage = 1;
+            UiRoot.Instance.TabBar.OnTab("dungeon");
+            yield return null;
             DungeonDetailPopup.Open("hammer");
             for (int i = 0; i < 8; i++) { Canvas.ForceUpdateCanvases(); yield return null; }
+            Assert.IsTrue(DungeonDetailPopup.IsOpen, "던전 상세가 열린다(해금 뒤)");
             Transform overlay = null;
             foreach (RectTransform rt in UiRoot.Instance.App.GetComponentsInChildren<RectTransform>(true))
                 if (rt.name == "modal-dungeon-detail") { overlay = rt; break; }
