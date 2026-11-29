@@ -67,16 +67,27 @@ jobs:
           buildName: web
           allowDirtyBuild: true
       # T26 — 배포 스모크: 구운 폴더를 러너 안에서 정적 서빙해 headless Chromium 으로 연다(로딩 완료 표식 · 콘솔 빨강 0 · 9:16 상자).
-      # 빨갛면 gh-pages 로 안 올린다 — 깨진 빌드를 배포하지 않는다. 컨테이너에서는 kuzuni.github.io 가 막혀 여기서만 돈다.
+      # 빨갛면 gh-pages 로 안 올린다 — 깨진 빌드를 배포하지 않는다(T552 가 그 «빨강» 을 **스모크가 돌아서 빨간 것** 으로 좁혔다 · 아래 ⓑ). 컨테이너에서는 kuzuni.github.io 가 막혀 여기서만 돈다.
       # --require: T8 이 forgeSignal('battle') 을 붙이면 `unity-ready,battle` 로 늘린다(«전투 진입»).
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # T552 ⓑⓒ — 이 칸은 **도구 설치**다. 전엔 여기서 한 번 엇나가면 아래 배포까지 통째로 꺼졌다 —
+      #   실제로 런 46201986357(11-28 23:31)은 `unity-builder`(굽기)가 **초록**인데 `gh-pages 로 배포` 가 건너뛰었다.
+      #   까닭은 OS 가 아니라 **그 런의 apt 소스가 반쪽**이었던 것이다(둘 다 Ubuntu 26.04.1 · 여섯 시간 차 · 초록 런은 Mirrorlist 를
+      #   읽었고 반쪽 런은 packages.microsoft.com 하나만 읽었다) — 곧 **언제든 되풀이될 수 있는 러너 쪽 흔들림**이다.
+      #   ⓒ `--with-deps` 를 걷어 **apt 를 아예 안 타게** 한다(초록 런 46170511026 로그가 그 라이브러리를 전부 «already the newest version» 으로 적어 둔다).
+      #   ⓓ 핀 `playwright@1.49.1` 은 **그대로 둔다** — `tools/export_icons.js` 가 같은 핀을 쓰기 때문이다(올리려면 그것을 같이 돌려 봐야 한다 · 이 회차의 범위 밖).
+      #   ⚠ `continue-on-error` 는 **런을 초록으로 만들지 않는다** — 맨 아래 칸이 다시 빨강으로 닫는다(그렇게 해야 T552 ⓐ 의 눈이 본다).
       - name: Playwright Chromium
+        id: pw
+        continue-on-error: true
         run: |
           npm i --no-save playwright@1.49.1
-          npx playwright install --with-deps chromium
+          npx playwright install chromium
       - name: WebGL 배포 스모크 (tools/webgl_smoke.js)
+        id: smoke
+        if: steps.pw.outcome == 'success'
         run: |
           sudo chown -R "$(id -u):$(id -g)" build 2>/dev/null || true
           mkdir -p ui-screens
@@ -87,13 +98,24 @@ jobs:
           name: webgl-smoke
           path: ui-screens/webgl_smoke.png
           if-no-files-found: ignore
+      # T552 ⓑ — 주석이 말하는 «깨진 빌드» 는 **스모크가 돌아서 빨간 것**이다. 곧 `failure` 만 배포를 막고,
+      #   «돌지도 못한 것»(`skipped` · 브라우저 설치 실패)은 막지 않는다 — 굽기가 초록이면 그 판은 올릴 가치가 있다.
+      #   ⚠ 이것을 «스모크를 건너뛰어도 된다» 로 읽지 마라 — 돌아서 빨간 것은 여전히 배포를 막는다(T26 이 세운 계약).
       - name: "gh-pages 로 배포 (Settings → Pages → Source: gh-pages, (root))"
+        if: steps.smoke.outcome != 'failure'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
           publish_dir: build/WebGL/web
           force_orphan: true
+      # T552 ⓐⓑ — 배포를 보낸 **뒤에** 런을 빨강으로 닫는다. 설치가 깨진 것은 고칠 일이니 조용한 초록으로 못 묻게 한다 —
+      #   `tools/check_webgl_build.py` 가 그 빨강을 «어느 칸 · 어느 커밋 · 어느 때» 로 한 줄 적는다.
+      - name: 브라우저 설치가 깨졌으면 마지막에 알린다 (T552)
+        if: steps.pw.outcome == 'failure'
+        run: |
+          echo "::error::Playwright Chromium 설치가 실패해 배포 스모크를 건너뛰었다(gh-pages 배포는 보냈다) — T552 · 러너 apt 소스 갈래"
+          exit 1
 
   # T26 — Android APK. WebGL 과 같은 조건(UNITY_LICENSE · 3시간 schedule 또는 수동 build 입력 · T32). 서명은 unity-builder 의 디버그 키(주인 키스토어 없음).
   # 결과는 Artifact «forge-android-apk» 로 받는다(gh-pages 처럼 브랜치에 올리지 않는다 — APK 는 수십 MB 바이너리).

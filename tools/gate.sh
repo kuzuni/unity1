@@ -77,7 +77,9 @@ block|-|얕은 clone 에서 이력을 벌리는 공용 자 자기 검사 (T491 `
 block|-|표값 × 박힌 상수 자 자기 검사 (T378 `check_table_scale.py --self-test`)|python3 tools/check_table_scale.py --self-test
 block|-|표값 × 박힌 상수 — `UiKit.L/H("키") * 1.x f` 가 허용 목록(docs/table-scale-allow.md) 밖에 있나 (T378 · 기하는 영구 · 임시는 알리기만 · 고친 자리는 목록에서 사라져야 한다)|python3 tools/check_table_scale.py
 block|node|추출기 자기 검사 (T2)|node tools/export_data.js --self-test
+block|-|webgl 빌드 눈 자기 검사 (T552 `check_webgl_build.py --self-test` · 20칸 · 초록 런엔 아무 말도 안 한다 · 배선 네 고리 고장 주입 다섯)|python3 tools/check_webgl_build.py --self-test
 report|gh|유니티 잡이 실제로 돈 마지막 main 런이 초록인가 (T123 · §0-6 의 눈)|python3 tools/check_unity_green.py --fetch
+report|gh|`Build (WebGL · Android)` 의 최근 main 런이 빨간가 (T552 · 어느 자도 안 보던 워크플로 · `schedule` 이고 러너 사정이 섞여 **막지 않는다**)|python3 tools/check_webgl_build.py
 block|-|이 목록 ↔ ci.yml 이 부르는 이름 — 막는다 (T184 ⓑ · CI 도 같은 자를 돌린다)|tools/gate.sh --check-ci
 TABLE
 

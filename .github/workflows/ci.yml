@@ -117,6 +117,11 @@ jobs:
       - name: 얕은 clone 이력 자 자기 검사 (T491 `git_depth.py` · 21칸)
         run: python3 tools/git_depth.py --self-test
 
+      # T552 — `Build (WebGL · Android)` 의 빨강을 보는 눈. 그 워크플로는 어느 자도 안 보고 있었다(`tools/` 에 `build-webgl` 문자열 0건).
+      #   API 를 부르는 갈래는 §3 에서 **report** 로 돌고(러너·라이선스 사정이 섞인다), 여기선 **자기 검사**만 막는다.
+      - name: webgl 빌드 눈 자기 검사 (T552 `check_webgl_build.py` · 20칸 · 초록 런엔 아무 말도 안 한다 · 배선 네 고리 고장 주입 다섯)
+        run: python3 tools/check_webgl_build.py --self-test
+
       - name: 글자 자 자기 검사 (T89 `check_text_glyphs.py`)
         run: python3 tools/check_text_glyphs.py --self-test
 
