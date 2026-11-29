@@ -14,7 +14,15 @@ namespace Forge.Tests.PlayMode
     /// <list type="bullet">
     /// <item><see cref="Capture"/> — **UI 층만** 찍는다(`cullingMask` 를 UI 한 층으로 **덮어쓴다** · URP 추가 데이터를 안 옮긴다). 겹·색·자리를 재는 자리가 쓴다.</item>
     /// <item><see cref="CaptureWithWorld"/> — 3D 띠를 **같이** 찍는다(`cullingMask` 에 UI 층을 **더하고** <see cref="ShotCam.CopyUrp"/> 로 URP 추가 데이터를 옮긴다). 무대 위 연출(보스 경고 꼴)이 쓴다.</item>
+    /// <item><see cref="CaptureAppBox"/> — UI 층만, 그러나 **채점 샷과 같은 9:16 자**(<see cref="AppBoxW"/>×<see cref="AppBoxH"/>)로 찍는다. 화소를 **재는** 자리가 쓴다.</item>
     /// </list>
+    ///
+    /// ⚑ **T551 3회차 — 왜 9:16 갈래가 따로 있나**: 위 두 꼴은 RT 를 `Screen.width/height` 로 잡는데 CI 러너의 그 값은 **640×480** 이다.
+    /// 그 꼴로 찍은 진단 샷에서는 앱 상자가 폭의 절반(270px)으로 줄어 `ol2` 키라인이 **1화소**로 떨어지고, 화소 격자에 반만 걸친 변이
+    /// 검정이 아니라 **회색(휘도 130~188)** 으로 난다 — 2회차 실측에서 `tools/check_keyline_ring.py` 가 24칸 **전부** 를 «못 쟀다» 로 낸 까닭이다
+    /// (병목 184 는 구멍이 아니라 반만 덮인 선이었다). 채점 샷(<c>UiShotsTests.ShotW/H</c> = 540×960)은 `safeArea` 를 꽂아 **앱 상자가 RT 를 꽉 채우고**
+    /// 키라인이 2화소가 된다. 이 갈래는 그 길을 그대로 쓴다 — 곧 «그림을 남긴다» 가 아니라 **«재는 자가 읽을 수 있는 그림을 남긴다»** 가 뜻이다.
+    /// 재지 않는 진단 샷은 <see cref="Capture"/> 그대로 쓰면 된다(싸다).
     ///
     /// ⚠ **함정 셋** — 복사본마다 손으로 고쳐 오던 것이라 여기 한 번만 적는다:
     /// <list type="number">
@@ -31,13 +39,24 @@ namespace Forge.Tests.PlayMode
     /// </summary>
     public static class PlayShot
     {
+        /// <summary>9:16 갈래의 촬영 크기 — 채점 샷(<c>UiShotsTests.ShotW/H</c>)과 **같은 수여야 한다**(T551 3회차).</summary>
+        public const int AppBoxW = 540, AppBoxH = 960;
+
         /// <summary>UI 층만 찍어 <c>ui-screens/&lt;saveAs&gt;.png</c> 로 굽는다(위 함정 셋이 여기 들어 있다).</summary>
-        public static void Capture(string saveAs) { Shoot(saveAs, false); }
+        public static void Capture(string saveAs) { Shoot(saveAs, false, 0, 0); }
 
         /// <summary>3D 띠까지 같이 찍는다 — 무대 위 연출을 재는 자리만 쓴다(보스 경고 꼴).</summary>
-        public static void CaptureWithWorld(string saveAs) { Shoot(saveAs, true); }
+        public static void CaptureWithWorld(string saveAs) { Shoot(saveAs, true, 0, 0); }
 
-        static void Shoot(string saveAs, bool withWorld)
+        /// <summary>
+        /// T551 — UI 층만, **채점 샷과 같은 9:16**(<see cref="AppBoxW"/>×<see cref="AppBoxH"/>)으로 찍어 **화소를 잴 수 있게** 굽는다.
+        /// `safeArea` 를 그 크기로 꽂으므로 앱 상자가 RT 를 꽉 채운다(<c>UiRoot.Layout</c> 이 앱 상자를 `EffectiveSafeArea` 에서 세운다).
+        /// 꽂은 값은 **부르기 전 것으로 되돌린다**(null 로 밀면 노치 촬영 중인 자의 상태를 뺏는다).
+        /// </summary>
+        /// <returns>구운 PNG 의 경로(저장이 실패하면 null — 함정 ⑶).</returns>
+        public static string CaptureAppBox(string saveAs) { return Shoot(saveAs, false, AppBoxW, AppBoxH); }
+
+        static string Shoot(string saveAs, bool withWorld, int boxW, int boxH)
         {
             CardPop.SettleAll();   // 함정 ⑴ T135 ⓑ
             UiRoot root = UiRoot.Instance;
@@ -46,12 +65,17 @@ namespace Forge.Tests.PlayMode
             Camera prevCam = canvas.worldCamera;
             float prevPlane = canvas.planeDistance;
             RenderTexture prevActive = RenderTexture.active;
-            int w = Mathf.Max(64, Screen.width), h = Mathf.Max(64, Screen.height);
+            Rect? prevSafe = UiRoot.SafeAreaOverride;
+            bool box = boxW > 0 && boxH > 0;
+            int w = box ? boxW : Mathf.Max(64, Screen.width), h = box ? boxH : Mathf.Max(64, Screen.height);
             RenderTexture rt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32);
+            string saved = null;
             GameObject camGo = new GameObject("playshot-cam");
             Camera cam = camGo.AddComponent<Camera>();
             try
             {
+                // T551 — 9:16 갈래: 앱 상자가 RT 를 꽉 채우도록 safeArea 를 촬영 크기로 꽂는다(`UiShotsTests` 와 같은 길).
+                if (box) UiRoot.OverrideSafeArea(new Rect(0f, 0f, boxW, boxH));
                 if (Camera.main != null) cam.CopyFrom(Camera.main);
                 // 함정 ⑵ T349 — 3D 를 같이 찍을 때만 URP 추가 데이터를 옮긴다.
                 if (withWorld) ShotCam.CopyUrp(Camera.main, cam);
@@ -73,7 +97,8 @@ namespace Forge.Tests.PlayMode
                 tex.ReadPixels(new Rect(0f, 0f, w, h), 0, 0);
                 tex.Apply(false);
                 // 함정 ⑶ T124 — 저장 실패는 삼킨다(판정의 곁이다).
-                try { GallerySheet.Save(tex, saveAs); } catch (System.Exception e) { Debug.Log("[T490] PNG 저장 생략: " + e.Message); }
+                try { saved = GallerySheet.Save(tex, saveAs); } catch (System.Exception e) { Debug.Log("[T490] PNG 저장 생략: " + e.Message); }
+                if (box) Debug.Log("[T551] 9:16 촬영 " + w + "x" + h + " · " + saveAs + " · 앱 상자 " + UiRoot.Instance.AppScreenRect);
                 Object.Destroy(tex);
             }
             finally
@@ -82,11 +107,13 @@ namespace Forge.Tests.PlayMode
                 canvas.renderMode = prevMode;
                 canvas.worldCamera = prevCam;
                 canvas.planeDistance = prevPlane;
+                if (box) UiRoot.OverrideSafeArea(prevSafe);
                 root.Layout();
                 cam.targetTexture = null;
                 Object.Destroy(camGo);
                 Object.Destroy(rt);
             }
+            return saved;
         }
     }
 }
