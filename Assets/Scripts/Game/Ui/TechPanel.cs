@@ -181,6 +181,14 @@ namespace Forge.Game.Ui
             // T394 — 정본 계약(style.css 2072~2087) «헤더 3.15%H» = 표 `tb_head_h_rem`. 글꼴 줄 상자(`LineH(Sub)` = 크기×1.25)에서 뽑으면 정본 .82rem 의 1.65배라
             //   헤더가 4.27%H 로 자라 카드(표로 고정)의 아이콘 예산 3.9rem 을 먹는다 — 정본이 🚨 로 못 박은 자리(2096~2099). 패딩 `tb_head_pad_rem` 은 그 안에 든다.
             float headH = DungeonPopups.RemL("tb_head_h_rem");
+            // T553 2회차 — 정본 **2090** `.tech-branch-card { … border-radius: .8rem; **overflow: hidden** }`: 그 자르개가 자식을 **패딩 상자**로 자르므로
+            //   네모 머리(2093 `.tech-branch-head`)가 **테를 밟을 수 없다**. 클론엔 그 자르개가 없어 머리가 왼위에서 키라인을 2~4행 지웠다
+            //   (T33 100회차 실측 · 런 1483 `screen_tech-overview` y 110~113 · 그 행엔 x 66~91 에 순검정이 없고 x 72 가 머리색이었다).
+            //   이 자리는 **한 줄로 닫힌다** — 머리가 **이미 `face` 의 자식**이라 옮길 것이 없고, `face` 는 반지름 «카드 − 테» 의 둥근 판이라
+            //   거기에 `Mask` 를 걸면 그대로 자르개가 된다. `showMaskGraphic = true` 라 **드로우콜이 안 는다**(판정 ⓒ · `face` 는 이미 그려지는 판이다).
+            //   ⚠ 오프라인 카드·`dgd-card` 는 이 한 줄로 안 된다 — 그 둘은 자식이 `face` **밖**이고, `PopupKit.Card` 의 `face` 엔 공장이 **나중에**
+            //     불투명 종이 겹을 붙인다(결정 **961**). 그 둘은 공장 안에서 차례를 맞추는 길(ⓐ)이 남아 있다.
+            if (face.GetComponent<Mask>() == null) face.gameObject.AddComponent<Mask>().showMaskGraphic = true;
             Image head = UiKit.Panel(face, "head", "pp_ink");
             UiKit.Place(head.rectTransform, 0f, 0f, cw - line3 * 2f, headH);
             UiKit.Line(head.rectTransform, "line", "pp_line", line3, false);

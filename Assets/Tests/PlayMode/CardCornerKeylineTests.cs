@@ -113,6 +113,42 @@ namespace Forge.Tests.PlayMode
         }
 
         /// <summary>
+        /// T553 2회차 — **기술 분기 카드(정본 2090 `.tech-branch-card`)는 한 줄로 닫혔다**: 머리(2093)가 **이미 `face` 의 자식**이라
+        /// 그 둥근 판에 `Mask`(`showMaskGraphic = true` · 드로우콜 불변)를 걸면 그대로 자르개가 된다.
+        /// 그래서 이 카드는 **빗장이 아니라 0** 을 단언한다 — 되돌아가면 바로 빨개진다.
+        /// ⚠ 창을 **2행**만 준다(모서리 호의 안티앨리어싱 한두 화소 · 오프라인 쪽의 ±2 와 같은 까닭).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator 기술_분기_카드_위_모서리에는_끊긴_키라인이_없다()
+        {
+            yield return Boot();
+            if (NoGraphics()) Assert.Ignore("그래픽 장치가 없다 — 화소는 CI 의 유니티 잡이 본다");
+            for (int i = 0; i < 600 && !(PetSkillHost.Ready && SkillPetSheet.Instance != null); i++) yield return null;
+            Assert.IsTrue(PetSkillHost.Ready, "PetSkillHost 가 준비되지 않았다");
+            TabBar tb = UiRoot.Instance.TabBar;
+            if (tb.ActiveTab != "summon") tb.OnTab("summon");
+            SkillPetSheet.Instance.Switch(SkillPetSheet.SubTech);
+            yield return null;
+            Assert.IsNotNull(TechPanel.Instance, "기술 판");
+            TechPanel.Instance.ShowOverview();
+            for (int i = 0; i < 8; i++) { Canvas.ForceUpdateCanvases(); yield return null; }
+
+            RectTransform card = null;
+            foreach (RectTransform rt in SkillPetSheet.Instance.GetComponentsInChildren<RectTransform>(true))
+                if (rt.name.StartsWith("branch-", System.StringComparison.Ordinal) && rt.Find("bg/face/head") != null) { card = rt; break; }
+            Assert.IsNotNull(card, "분기 카드(branch-*)가 서 있다");
+
+            Color32 line = UiKit.C("pp_line");
+            Color32 head = UiKit.C("pp_ink");
+            string info;
+            int[] got = MissingRows(card, line, head, out info);
+            Debug.Log("[T553] 기술 분기 카드 — " + info);
+            Assert.LessOrEqual(got[0] + got[1], 2,
+                "기술 분기 카드 모서리에서 키라인이 끊겼다 — 왼위 " + got[0] + "행 · 오른위 " + got[1] + "행. "
+                + "`face` 의 `Mask`(자르개)가 빠졌거나 머리가 `face` 밖으로 나갔을 자리다(T553 2회차) · " + info);
+        }
+
+        /// <summary>
         /// 카드의 양 위 모서리 띠를 행마다 걸어 «처음 만나는 카드 것» 을 보고, 머리 색이 먼저 나온 행을 센다.
         /// 길은 T87 `ForgeUiTests.CountPixels`·T546 `ForgeBarFillTests.ColumnProfile` 과 같다(재는 카메라는 URP 후처리를 끈다 — 결정 564).
         /// ⚠ 바탕을 **자홍**으로 둔다(키라인이 순검정이라 검은 바탕과 못 가린다).
