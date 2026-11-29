@@ -1667,6 +1667,18 @@ def avatar_palette(text=None):
     return pal
 
 
+def unread_screens(scores, ceilings):
+    """T554 — **자가 못 읽는 화면** 목록 — 천장이 0 인 화면(= 짝지을 원작 요소가 사실상 없다).
+
+    까닭: `chat` 이 **일곱 런 내리 0.0 / 천장 0.0** 이었는데(런 1444~1489) 그 0 이 **머리 평균에는 들어가고**
+    달성률·«다음 볼 화면» 에서는 **빠졌다**(0/0 이 상쇄되고 `CEIL_MIN` 이 밀어낸다 · 결정 940). 곧 자는
+    «이 화면은 못 잰다» 를 **두 곳에서는 이미 알면서 평균에서만 몰랐고**, 머리 평균이 상시 **−0.13** 깎여
+    일곱 회차 동안 아무 기록에도 그 사실이 한 줄도 없었다(검수 Q 71회차). 그래서 **먼저 말하고 평균을 두 가지로** 적는다.
+    ⚠ 그 화면을 **지우지 않는다** — 목록·점수에는 그대로 두고 **평균만 가른다**(T28 81회차의 «뒤로 민다» 와 같은 길).
+    """
+    return [n for n, _v in scores if not ceilings.get(n)]
+
+
 #: T28 206회차 — «움직였다» 로 셀 가장 작은 폭(점수 한 자리 아래 반올림 잡음은 뺀다).
 MOVE_EPS = 0.05
 
@@ -2143,6 +2155,13 @@ def load_baseline(path):
         if c:
             hceil.append((h.get("run"), c))
     out["_hceil"] = hceil
+    # T554 ⓑ — «자가 못 읽은 화면» 자취. 회차 비교에서 «촬영에서 빠진 것» 과 안 섞이게 **따로** 들고 온다.
+    unread = []
+    for h in (d.get("history") or []):
+        u2 = h.get("unread")
+        if isinstance(u2, list) and u2:
+            unread.append((h.get("run"), sorted(str(x) for x in u2)))
+    out["_hunread"] = unread
     fps = {}
     for k, v in (d.get("fingerprints") or {}).items():
         u_ = fp_unpack(v)
@@ -2425,6 +2444,13 @@ def save_baseline_file(path, scores, avg, run=None, fps=None, bands=None, carrie
         #   (런 859~898 전수: 31 화면 중 11 이 0.5 넘게 · `offline` 4.89 → 2.75 · `profile` 4.30 → 6.23)
         #   «한 회차의 천장» 으로 고르면 그 흔들림이 목록 맨 위를 뒤집는다.
         ent["ceilings"] = dict((k, round(v, 2)) for k, v in ceilings.items())
+    if ceilings:
+        # T554 ⓑ — **«자가 못 읽은 화면»(천장 0)을 자취에 적는다.** 그래야 회차 비교에서
+        #   «촬영에서 빠진 것»(T28 47회차) · «0점» · «**못 읽은 것**» 셋이 안 섞인다
+        #   (T500 이 런 번호에, T502 가 지문에 낸 길과 같다 — 모르는 것을 0 으로 적지 않는다).
+        _un = [n for n, _v in scores if not ceilings.get(n)]
+        if _un:
+            ent["unread"] = sorted(_un)
     if carried:
         # 이 런은 제 PNG 를 안 냈다 — 그림은 지난 런 것이다(T28 44회차). 자취에 그대로 남긴다.
         ent["carried"] = True
@@ -3258,6 +3284,18 @@ def score(table_path, shots_dir, only=None, baseline_path=BASELINE, save_baselin
     base = load_baseline(baseline_path)
     print(u"─" * 60)
     print(u"평균 %.2f / 10 · 화면 %d개 · %s점 미만 %d개" % (avg, len(scores), PASS_MARK, len(bad)))
+    # T554 ⓐ — **못 읽는 화면을 먼저 말하고 평균을 두 가지로 적는다.** 조용히 섞으면 그 0 이 평균만 깎는다.
+    _unread = unread_screens(scores, ceilings) if ceilings else []
+    if _unread:
+        _rest = [(n, v) for n, v in scores if n not in set(_unread)]
+        _ravg = (sum(v for _n, v in _rest) / len(_rest)) if _rest else 0.0
+        print(u"· ⚠ **자가 못 읽는 화면 %d개(천장 0 · 짝지을 원작 요소가 없다) — 평균에서 가른다**: %s"
+              % (len(_unread), u" · ".join(u"%s %.1f/0.0" % (n, dict(scores)[n]) for n in _unread)))
+        print(u"    평균 **둘**: 전체 %d장 **%.2f** / 그 화면을 뺀 %d장 **%.2f**(차 %+.2f) — "
+              u"**회차 기록에는 둘을 같이 적는다**(한쪽만 적으면 다음 회차가 다른 분모와 견준다 · T554)."
+              % (len(scores), avg, len(_rest), _ravg, _ravg - avg))
+        print(u"    ⓘ 그 화면을 **지우지 않는다** — 점수·목록에는 그대로 있고 **평균만 가른다**. "
+              u"달성률과 «다음 볼 화면» 은 이미 그 화면을 빼고 세어 왔다(0/0 상쇄 · `CEIL_MIN` · 결정 940) — 이제 **셋이 같은 말**을 한다.")
     if ceilings:
         _hc = (base or {}).get("_hceil") or []
         _med = dict((n, ceil_med_of(_hc, ceilings, n)) for n, _v in scores)
@@ -4772,6 +4810,16 @@ def self_test():
         u"색 없는 쪽지가 짚는 화면(`%s`)의 후보엔 **갈래를 가른 말투**가 찍힌다(T547 · T545 의 단정을 뺐다)" % _scr_nc)
     chk(u"이 후보를 덮지 못한다" not in _o45,
         u"T547 — «이 후보를 덮지 못한다» 단정은 더 안 찍는다(«자리» 갈래에서 반대로 말했다)")
+
+    # T554 — 자가 못 읽는 화면(천장 0)을 가르는 자
+    _sc554 = [(u"chat", 0.0), (u"main", 1.9), (u"offline", 4.0)]
+    _ce554 = {u"chat": 0.0, u"main": 3.2, u"offline": 6.3}
+    chk(unread_screens(_sc554, _ce554) == [u"chat"],
+        u"T554 천장 0 인 화면만 «못 읽는 화면» 으로 센다(chat)")
+    chk(unread_screens(_sc554, {u"chat": 0.1, u"main": 3.2, u"offline": 6.3}) == [],
+        u"T554 천장이 0.1 이라도 있으면 «못 읽는 화면» 이 아니다 — 그 화면은 평균에 든다")
+    chk(unread_screens(_sc554, {}) == [u"chat", u"main", u"offline"],
+        u"T554 천장 표가 통째로 비면 전부 «못 읽는» 쪽이다(그 자리에선 머리줄이 천장을 아예 안 찍는다)")
 
     # T28 206회차 — 움직인 화면 셈(평균 0 이 «상쇄» 를 가린다)
     _mc = move_census({"a": 4.7, "b": 2.5, "c": 3.5, "d": 1.0},

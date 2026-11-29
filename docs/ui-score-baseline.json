@@ -551,7 +551,10 @@
     "tech-branch": 3.0,
     "tech-node": 1.4,
     "tech-overview": 5.2
-   }
+   },
+   "unread": [
+    "chat"
+   ]
   }
  ],
  "rect_digest": {
