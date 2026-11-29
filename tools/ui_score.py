@@ -1667,6 +1667,26 @@ def avatar_palette(text=None):
     return pal
 
 
+#: T28 206회차 — «움직였다» 로 셀 가장 작은 폭(점수 한 자리 아래 반올림 잡음은 뺀다).
+MOVE_EPS = 0.05
+
+
+def move_census(base, cur):
+    """T28 206회차 — 움직인 화면 셈 → (움직인 수, 올라간 수, 내려간 수, 가장 큰 폭, 그 이름).
+
+    까닭: **평균 0 은 «멈춤» 이 아니라 «상쇄» 일 수 있다.** 실측(런 1476 → 1483 · 206회차):
+    평균이 4.08 → 4.08(**−0.00**)인데 **31 화면 중 13**이 ±0.1~0.8 로 움직여 서로 지웠다
+    (`profile` −0.80 ↔ `gear-detail` +0.70 · `offline` +0.60 …). 머리줄만 읽은 사람은 «이 창에서는
+    아무 일도 없었다» 로 적고, 그 창에 든 고침을 «안 들어갔다» 로 읽는다(결정 912 가 **문턱 아래**에서
+    막은 그 병의 **평균 쪽 얼굴**이다). 그래서 평균 옆에 **움직인 화면 수**를 같이 적는다.
+    """
+    moved = [(n, base[n], cur[n]) for n in cur if n in base and abs(cur[n] - base[n]) >= MOVE_EPS]
+    up = sum(1 for _n, b, c in moved if c > b)
+    down = len(moved) - up
+    top = max(moved, key=lambda t: abs(t[2] - t[1])) if moved else None
+    return len(moved), up, down, (abs(top[2] - top[1]) if top else 0.0), (top[0] if top else u"")
+
+
 #: T547 — «가로로 길고 세로가 얇다» 를 알아보는 꼴 눈의 문. 가로 ≥ 이만큼(%W) · 세로 ≤ 이만큼(%H).
 FLAT_W_MIN, FLAT_H_MAX = 20.0, 1.0
 
@@ -3283,6 +3303,14 @@ def score(table_path, shots_dir, only=None, baseline_path=BASELINE, save_baselin
             else:
                 print(u"지난 회차(런 %s) 평균 %.2f → 이번 %.2f (%+.2f)"
                       % (base.get("_run", "?"), base["_avg"], avg, avg - base["_avg"]))
+                # T28 206회차 — 평균 옆에 **움직인 화면 수**. 평균 0 은 «멈춤» 이 아니라 «상쇄» 일 수 있다.
+                _mv, _up, _dn, _top, _tn = move_census(base, cur)
+                if _mv:
+                    print(u"  · 움직인 화면 **%d / %d**(±%.2f 이상) — 올라감 %d · 내려감 %d · 가장 큰 폭 %s %.2f. "
+                          u"**평균이 안 움직였어도 화면은 움직인다**(상쇄 · T28 206회차)"
+                          % (_mv, len(cur), MOVE_EPS, _up, _dn, _tn, _top))
+                else:
+                    print(u"  · 움직인 화면 **0 / %d**(±%.2f 이상) — 이 창에서는 화면 하나도 안 움직였다" % (len(cur), MOVE_EPS))
                 print(u"  ⚠ **두 런 사이에 코드가 바뀌었는지 먼저 확인해라**(`git merge-base --is-ancestor <고침> <런 sha>`) — 런이 다르면 «흔들린다» 고 읽기 쉬운데 실은 **고침이 그 사이에 들어간 것**일 수 있다(T28 140회차가 139회차의 «새 흔들림» 을 그렇게 잘못 읽었다). 흔들림은 **같은 코드의 두 런**을 나란히 놓아야 보인다.")
         hist = base.get("_hist") or []
         obase = base.get("_fp") or {}
@@ -4744,6 +4772,16 @@ def self_test():
         u"색 없는 쪽지가 짚는 화면(`%s`)의 후보엔 **갈래를 가른 말투**가 찍힌다(T547 · T545 의 단정을 뺐다)" % _scr_nc)
     chk(u"이 후보를 덮지 못한다" not in _o45,
         u"T547 — «이 후보를 덮지 못한다» 단정은 더 안 찍는다(«자리» 갈래에서 반대로 말했다)")
+
+    # T28 206회차 — 움직인 화면 셈(평균 0 이 «상쇄» 를 가린다)
+    _mc = move_census({"a": 4.7, "b": 2.5, "c": 3.5, "d": 1.0},
+                      {"a": 3.9, "b": 3.2, "c": 4.1, "d": 1.02})
+    chk(_mc[:3] == (3, 2, 1) and abs(_mc[3] - 0.8) < 1e-9 and _mc[4] == "a",
+        u"T28 206회차 — 움직인 화면 셋(올라감 2 · 내려감 1 · 가장 큰 폭 a 0.80) · ±0.02 는 안 센다 (셈 %s)" % (_mc,))
+    chk(move_census({"a": 1.0}, {"a": 1.0})[0] == 0,
+        u"T28 206회차 — 아무도 안 움직이면 0 이다(그때는 «하나도 안 움직였다» 로 찍는다)")
+    chk(move_census({"a": 1.0, "b": 2.0}, {"b": 2.5})[0] == 1,
+        u"T28 206회차 — 기준선에만 있는 화면은 셈에서 뺀다(빠진 화면은 위 갈래가 따로 말한다)")
 
     # T547 ⓑⓒ 꼴 눈 — 가로로 길고 세로가 얇은 상자는 «자리» 를 먼저 재라고 알린다
     chk(flat_strip((10.9, 88.9, 49.9, 49.9))[0] is True
