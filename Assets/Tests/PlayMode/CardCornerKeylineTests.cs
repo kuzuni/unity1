@@ -187,15 +187,16 @@ namespace Forge.Tests.PlayMode
 
             Color32 line = UiKit.C("pp_line");
             string info;
-            // 배너 그라디언트의 두 끝(정본 2060) — 어느 쪽이 먼저 나와도 «머리가 먼저» 로 센다.
-            int[] a = MissingRows(card, line, new Color32(0x44, 0x4c, 0x56, 255), out info);
+            // 배너는 그라디언트(정본 2060 `linear-gradient(120deg, #444c56, #161b22)`)인데 **밝은 끝으로만** 잰다.
+            //   ⚠ 어두운 끝 **#161b22**(22,27,34)은 **순검정 키라인의 안티앨리어싱과 못 가린다** — 런 1508 실측:
+            //     밝은 끝은 왼위·오른위 **0행**인데 어두운 끝은 양쪽 **2행**(y 356·354)이 «머리가 먼저» 로 잡혔다.
+            //     그 두 행은 카드 호의 AA 화소다(딤 ↔ 검정 사이값이 (22,27,34) ±10 안에 든다) — 곧 **머리가 아니라 테의 자국**이다.
+            //   120° 그라디언트라 **왼위 모서리는 밝은 끝 쪽**이고, 자르개가 빠지면 그 밝은 색이 바로 테 자리에 선다 —
+            //   그래서 밝은 끝 하나로 충분히 가른다(T541 결정 942: 재는 쪽이 못 가리는 것을 고친 쪽의 빨강으로 적지 마라).
+            int[] got = MissingRows(card, line, new Color32(0x44, 0x4c, 0x56, 255), out info);
             Debug.Log("[T553] 던전 상세(밝은 끝 #444c56) — " + info);
-            string info2;
-            int[] b = MissingRows(card, line, new Color32(0x16, 0x1b, 0x22, 255), out info2);
-            Debug.Log("[T553] 던전 상세(어두운 끝 #161b22) — " + info2);
-            int worst = Mathf.Max(a[0] + a[1], b[0] + b[1]);
-            Assert.LessOrEqual(worst, 2,
-                "던전 상세 카드 모서리에서 키라인이 끊겼다 — 밝은 끝 " + (a[0] + a[1]) + "행 · 어두운 끝 " + (b[0] + b[1]) + "행. "
+            Assert.LessOrEqual(got[0] + got[1], 2,
+                "던전 상세 카드 모서리에서 키라인이 끊겼다 — 왼위 " + got[0] + "행 · 오른위 " + got[1] + "행. "
                 + "자르개가 빠졌거나 배너가 `bg/face` 밖으로 나갔을 자리다(T553 3회차) · " + info);
         }
 
