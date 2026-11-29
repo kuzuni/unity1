@@ -990,7 +990,9 @@ namespace Forge.Tests.PlayMode
                 rowMax[y] = mx; rowSum[y] = sum;
             }
             int topH = Mathf.RoundToInt(Frac("topbar_h", 0.065f) * h);
-            int botH = Mathf.RoundToInt((1f - Frac("tabbar_top", 0.9025f)) * h);
+            // T556 — 비상값도 **계약에서** 낸다: 1 − 5rem/H = 1 − 5 × 0.018957. 종전 0.9025 는 원작 샷 한 장의 화소비였고(탭바 9.75%H)
+            //   정본 3487 이 제 주석에 적은 원본 실측 범위(9.42~9.57%H) **밖**이었다 — 표를 못 읽는 자리에서 그 값을 다시 들이면 어긋남이 되살아난다.
+            int botH = Mathf.RoundToInt((1f - Frac("tabbar_top", 0.905215f)) * h);
             float top = Band(rowSum, w, h - topH + topH / 10, h - topH / 10);   // 띠의 안쪽 80%
             float bottom = Band(rowSum, w, botH / 10, botH - botH / 10);
             int first = -1, last = -1;
