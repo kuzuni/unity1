@@ -130,7 +130,17 @@ namespace Forge.Game.Ui
             RectTransform card = DungeonPopups.Card(overlay, "card", cw, ch, radius);
 
             // 배너(그림 + 제목 오버레이) — 모서리는 카드 위쪽 둥근 반지름을 따른다.
-            RectTransform hero = UiKit.Box(card, "hero");
+            // T553 3회차 — 정본 **5279** `.dgd-card { … border-radius; **overflow: hidden** }` 가 자식을 **패딩 상자**로 자르므로 네모 자식이 테를 밟을 수 없다.
+            //   클론엔 그 자르개가 없어 배너가 **왼위에서 키라인을 ~6행** 지웠다(T33 100회차 · 런 1483 `screen_dungeon-detail` y 123~129).
+            //   `DungeonPopups.Card` 의 둥근 면(`bg/face` · 반지름 «카드 − 테»)에 `Mask` 를 걸고 배너를 **그 안**에 세운다 —
+            //   이 공장은 `Bordered` 만 쓰고 **종이 겹을 굽지 않으므로**(`PopupKit.Card` 와 다르다) 나중에 덮는 불투명 자식이 없다(결정 961 의 함정이 없는 자리다).
+            //   `showMaskGraphic = true` 라 드로우콜도 안 는다(판정 ⓒ · 그 면은 이미 그려지는 판이다).
+            //   ⚠ 배너 제 둥근 마스크(`dgd_hero_r_rem` .6rem)는 **그대로 둔다** — 정본 2060 이 그 값을 못박았고 **아래 두 모서리**는 그 반지름이 맞다.
+            //     카드 자르개는 **위 두 모서리**만 더 깎는다(두 호의 교집합 = 정본이 그리는 그림).
+            //   ⚠ 경로가 `card/hero` → **`card/bg/face/hero`** 로 바뀐다 — 그것을 경로로 찾는 자 셋(`SkillRadiusTests` · `SurfaceArtTests` · `DungeonStageRowTests`)을 같이 고쳤다.
+            RectTransform heroClip = card.Find("bg/face") as RectTransform;
+            if (heroClip != null && heroClip.GetComponent<Mask>() == null) heroClip.gameObject.AddComponent<Mask>().showMaskGraphic = true;
+            RectTransform hero = UiKit.Box(heroClip != null ? heroClip : card, "hero");
             UiKit.Place(hero, 0f, 0f, cw, heroH);   // T465·T473 — 카드 rect 가 곧 테 안쪽이다(옛 Line3 보정을 세로·가로 다 걷었다)
             // T415 17회차 — 정본 2060 `.dg-detail-hero { border-radius: .6rem }`: CSS 배경(그라디언트·일러스트)은 border-box 모서리로 잘리므로 바탕 겹·일러스트·제목이 다 둥근 상자 안이다.
             //   상자 자신을 표 `dgd_hero_r_rem` 의 둥근 마스크로 세운다(그림은 안 그린다 · 자식 순서·이름은 그대로 — SurfaceArtTests 가 `hero/bg-grad` 첫 자식을 본다).

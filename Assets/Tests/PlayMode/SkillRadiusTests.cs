@@ -58,7 +58,7 @@ namespace Forge.Tests.PlayMode
             Canvas.ForceUpdateCanvases();
             Transform overlay = FindDeep(UiRoot.Instance.App, "modal-dungeon-detail");
             Assert.IsNotNull(overlay, "던전 상세 팝업");
-            RectTransform hero = overlay.Find("card/hero") as RectTransform;
+            RectTransform hero = overlay.Find("card/bg/face/hero") as RectTransform;   // T553 3회차 — 배너가 카드 자르개(`bg/face` · 정본 5279 `overflow: hidden`) 안으로 들어갔다
             Assert.IsNotNull(hero, "영웅 판(hero)");
             Image mask = hero.GetComponent<Image>();
             Assert.IsNotNull(mask, "상자 자신이 둥근 마스크 그림을 갖는다");

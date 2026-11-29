@@ -149,6 +149,47 @@ namespace Forge.Tests.PlayMode
         }
 
         /// <summary>
+        /// T553 3회차 — **던전 상세 카드(정본 5279 `.dgd-card`)도 자르개로 닫혔다**: `DungeonPopups.Card` 의 둥근 면(`bg/face`)에
+        /// `Mask`(`showMaskGraphic = true` · 드로우콜 불변)를 걸고 배너(`hero`)를 그 **안**에 세웠다.
+        /// 그 공장은 종이 겹을 굽지 않으므로(`PopupKit.Card` 와 다르다) 나중에 덮는 불투명 자식이 없다 — 결정 961 의 함정이 **없는** 자리다.
+        /// 그래서 이 카드도 **빗장이 아니라 0** 을 단언한다(창 2행 = 호의 안티앨리어싱).
+        /// ⚠ 배너의 «머리 색» 은 한 칸이 아니라 **그라디언트**(정본 2060 `linear-gradient(120deg, #444c56, #161b22)`)라
+        ///   어두운 끝(#161b22)으로 잰다 — 모서리는 그 띠의 **왼쪽 위**라 밝은 끝(#444c56)에 가깝지만, 둘 다 «순검정이 아닌 어두운 색» 이어서
+        ///   키라인(순검정)과는 갈린다. 그래서 두 끝을 **둘 다** 머리 색으로 보고 센다.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator 던전_상세_카드_위_모서리에는_끊긴_키라인이_없다()
+        {
+            yield return Boot();
+            if (NoGraphics()) Assert.Ignore("그래픽 장치가 없다 — 화소는 CI 의 유니티 잡이 본다");
+            DungeonDetailPopup.Open("hammer");
+            for (int i = 0; i < 8; i++) { Canvas.ForceUpdateCanvases(); yield return null; }
+            Transform overlay = null;
+            foreach (RectTransform rt in UiRoot.Instance.App.GetComponentsInChildren<RectTransform>(true))
+                if (rt.name == "modal-dungeon-detail") { overlay = rt; break; }
+            Assert.IsNotNull(overlay, "던전 상세 팝업");
+            RectTransform card = overlay.Find("card") as RectTransform;
+            Assert.IsNotNull(card, "카드");
+            Assert.IsNotNull(card.Find("bg/face/hero"), "배너가 카드 자르개(`bg/face`) 안에 선다 — 밖으로 되돌아가면 모서리가 다시 깎인다");
+            RectTransform face = card.Find("bg/face") as RectTransform;
+            Assert.IsNotNull(face.GetComponent<Mask>(), "그 면에 `Mask`(자르개)가 걸려 있다");
+            Assert.IsTrue(face.GetComponent<Mask>().showMaskGraphic, "면은 **그려지는 판**이다 — 그래서 드로우콜이 안 는다(판정 ⓒ)");
+
+            Color32 line = UiKit.C("pp_line");
+            string info;
+            // 배너 그라디언트의 두 끝(정본 2060) — 어느 쪽이 먼저 나와도 «머리가 먼저» 로 센다.
+            int[] a = MissingRows(card, line, new Color32(0x44, 0x4c, 0x56, 255), out info);
+            Debug.Log("[T553] 던전 상세(밝은 끝 #444c56) — " + info);
+            string info2;
+            int[] b = MissingRows(card, line, new Color32(0x16, 0x1b, 0x22, 255), out info2);
+            Debug.Log("[T553] 던전 상세(어두운 끝 #161b22) — " + info2);
+            int worst = Mathf.Max(a[0] + a[1], b[0] + b[1]);
+            Assert.LessOrEqual(worst, 2,
+                "던전 상세 카드 모서리에서 키라인이 끊겼다 — 밝은 끝 " + (a[0] + a[1]) + "행 · 어두운 끝 " + (b[0] + b[1]) + "행. "
+                + "자르개가 빠졌거나 배너가 `bg/face` 밖으로 나갔을 자리다(T553 3회차) · " + info);
+        }
+
+        /// <summary>
         /// 카드의 양 위 모서리 띠를 행마다 걸어 «처음 만나는 카드 것» 을 보고, 머리 색이 먼저 나온 행을 센다.
         /// 길은 T87 `ForgeUiTests.CountPixels`·T546 `ForgeBarFillTests.ColumnProfile` 과 같다(재는 카메라는 URP 후처리를 끈다 — 결정 564).
         /// ⚠ 바탕을 **자홍**으로 둔다(키라인이 순검정이라 검은 바탕과 못 가린다).

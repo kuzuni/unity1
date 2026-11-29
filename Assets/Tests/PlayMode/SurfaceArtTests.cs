@@ -178,7 +178,7 @@ namespace Forge.Tests.PlayMode
             yield return null;
             Transform ov = FindDeep(UiRoot.Instance.App, "modal-dungeon-detail");
             Assert.IsNotNull(ov, "던전 상세 팝업 뿌리");
-            Transform hero = ov.Find("card/hero");
+            Transform hero = ov.Find("card/bg/face/hero");   // T553 3회차 — 배너가 카드 자르개(`bg/face`) 안으로
             Assert.IsNotNull(hero, "hero");
             Transform bg = hero.Find("bg-grad");
             Assert.IsNotNull(bg, "hero 바탕 겹(bg-grad)");

@@ -60,7 +60,7 @@ namespace Forge.Tests.PlayMode
             Assert.IsNotNull(overlay, "던전 상세 팝업");
             RectTransform card = overlay.Find("card") as RectTransform;
             Assert.IsNotNull(card, "카드");
-            RectTransform hero = card.Find("hero") as RectTransform;
+            RectTransform hero = card.Find("bg/face/hero") as RectTransform;   // T553 3회차 — 배너가 카드 자르개(`bg/face`) 안으로
             RectTransform lab = FindDeep(card, "stage-label") as RectTransform;
             RectTransform num = FindDeep(card, "stage-num") as RectTransform;
             RectTransform pill = card.Find("reward-pill") as RectTransform;
