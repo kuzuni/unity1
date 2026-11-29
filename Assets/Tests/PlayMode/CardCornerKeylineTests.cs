@@ -35,7 +35,14 @@ namespace Forge.Tests.PlayMode
         /// 그래서 1회차는 **재서 로그에 적기만** 하고, 그 수를 본 **다음 커밋이 빗장으로 박는다**(T546 에서 쓴 길: 재고 나서 적는다 · 결정 948 의 결).
         /// 지금 단언하는 것은 «자가 제대로 서 있나» 뿐이다 — 띠가 네 행 이상이고 센 수가 그 띠 안이다.
         /// </summary>
-        const int Unlatched = -1;
+        /// <summary>
+        /// **런 1485 실측** — 왼위 **11행** · 오른위 **7행**(합 **18행**). 카드 화면 x228~412 · 위끝 y371 · 자 0.251 · 모서리 띠 12행.
+        /// 곧 **띠 12행 중 왼위는 11행이 끊겼다** — T33 100회차의 «각 8행»(촬영 PNG · 다른 자·다른 바탕)보다 **더 많다**.
+        /// 양쪽이 다른 까닭은 **딤 색**이다: 촬영 PNG 에서는 딤(79,98,89)이 머리색과 섞여 사람 눈에 «8행» 으로 보였고,
+        /// 이 자는 자홍 바탕에서 **머리색이 먼저 나오는 행을 전부** 센다 — 더 날카로운 쪽이 이 수다.
+        /// ⚠ 이 상수는 **빗장**이다(T546 의 `RoundsRightEnd` 와 같은 꼴): 고치는 회차가 **0 으로** 내려 적어야 초록이다.
+        /// </summary>
+        const int MissingRowsNow = 18;
 
         static void DeleteSave()
         {
@@ -95,11 +102,14 @@ namespace Forge.Tests.PlayMode
             int[] got = MissingRows(card, line, head, out info);
             Debug.Log("[T553] " + info);
             int total = got[0] + got[1];
-            // 1회차 — 수를 **얻는다**. 자가 제대로 서 있는지만 단언한다(빗장은 이 수를 본 다음 커밋이 박는다 · 위 주석).
-            Assert.GreaterOrEqual(got[0], 0, "왼위 셈");
-            Assert.GreaterOrEqual(got[1], 0, "오른위 셈");
             Assert.LessOrEqual(total, 80, "센 수가 띠 둘을 넘었다 — 재는 식이 틀렸다: " + info);
-            Debug.Log("[T553] 끊긴 행 합 " + total + "행(왼위 " + got[0] + " · 오른위 " + got[1] + ") · 빗장은 다음 커밋이 박는다(지금 " + Unlatched + ")");
+            Debug.Log("[T553] 끊긴 행 합 " + total + "행(왼위 " + got[0] + " · 오른위 " + got[1] + ") · 빗장 " + MissingRowsNow);
+            // 창을 **±2 행**으로 둔다 — 호의 경계에 걸린 한 행은 자·반올림에 따라 들락날락한다(그 흔들림으로 빨개지면 자가 양치기 소년이 된다).
+            //   그보다 크게 **줄면** 그것은 고친 것이고, 크게 **늘면** 그것은 되돌아간 것이다 — 둘 다 사람이 봐야 한다.
+            Assert.LessOrEqual(total, MissingRowsNow + 2,
+                "키라인이 끊긴 행이 빗장(" + MissingRowsNow + "행)보다 **늘었다** — 왼위 " + got[0] + " · 오른위 " + got[1] + " · " + info);
+            if (total < MissingRowsNow - 2)
+                Assert.Fail("좋아졌다 — 끊긴 행이 " + total + "행(빗장 " + MissingRowsNow + "행)이다. **빗장을 그 수로 내려 적어라**(T553 의 목표는 0) · " + info);
         }
 
         /// <summary>

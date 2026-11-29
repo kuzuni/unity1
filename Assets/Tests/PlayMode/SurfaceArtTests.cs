@@ -20,6 +20,19 @@ namespace Forge.Tests.PlayMode
     /// </summary>
     public class SurfaceArtTests
     {
+
+        /// <summary>리그 행 면의 플레이트 한 판(`row-*/face/face/bg-grad`) — 있으면 돌려준다(없으면 null). 기다리는 쪽이 이것으로 «구워졌나» 를 센다(T553 1회차).</summary>
+        static Transform LeagueRowGrad(Transform root)
+        {
+            foreach (RectTransform rt in root.GetComponentsInChildren<RectTransform>(true))
+            {
+                if (rt.name != "face" || rt.parent == null || rt.parent.name != "face") continue;
+                if (rt.parent.parent == null || !rt.parent.parent.name.StartsWith("row-", System.StringComparison.Ordinal)) continue;
+                Transform g = rt.Find("bg-grad");
+                if (g != null) return g;
+            }
+            return null;
+        }
         private static IEnumerator Boot()
         {
             SceneManager.LoadScene("SampleScene");
@@ -2074,7 +2087,17 @@ namespace Forge.Tests.PlayMode
             yield return null;
             // ⓒ 리그 행(나 = 위 광만 · 남 = 아래 그늘)
             LeagueSheet.Open(h);
-            yield return null; yield return null; yield return null; yield return null;
+            // T553 1회차 — 런 **1485** 에서 이 자리가 빨갰다(«리그 행 면에 플레이트(bg-grad)»). 그 런에 **게임 코드는 안 바뀌었고**
+            //   바로 앞 런(`2f4a77f`)은 같은 칸이 초록이었다 — 곧 틀린 것은 **고정 프레임 수**다. 면 겹은 «크기가 **두 프레임 연속 같을** 때»
+            //   구워지므로(T178 41회차 `SurfaceLate`) 네 프레임이 리그 시트에선 모자랄 수 있다. 프레임이 아니라 **규칙으로 기다린다**
+            //   (T149·T165·T422 가 세운 길 · 창은 넉넉히 두고 **조건이 서면 바로 나온다**).
+            for (int i = 0; i < 180; i++)
+            {
+                Canvas.ForceUpdateCanvases();
+                Popup probe = PopupLayer.Instance.Find(LeagueSheet.Name);
+                if (probe != null && LeagueRowGrad(probe.Root) != null) break;
+                yield return null;
+            }
             Canvas.ForceUpdateCanvases();
             Popup lp = PopupLayer.Instance.Find(LeagueSheet.Name);
             Assert.IsNotNull(lp, "리그 시트(팝업 층)");
