@@ -63,7 +63,14 @@ namespace Forge.Game.Ui
         {
             Button b = UiKit.Button(tabs, "tab-" + name, onClick);
             RectTransform rt = b.GetComponent<RectTransform>();
-            UiKit.Place(rt, x + (x > 0f ? PopupKit.Line3 * 0.5f : PopupKit.Line3), 0f, w - PopupKit.Line3 * 1.5f, h - PopupKit.Line3 * 2f);   // T365 23회차 — 둘째 칸은 반 겹만 물러서야 칸 사이 선(3077 `border-left: var(--ol3)`)과 오른쪽 고리가 다 Line3 다(전엔 틈 1.5·Line3 · 오른쪽 .5·Line3)   // T465 — 카드 rect 위끝이 곧 테 안쪽(옛 세로 Line3 보정을 걷었다)
+            // T365 23회차 — 둘째 칸은 반 겹만 물러서야 칸 사이 선(3077 `border-left: var(--ol3)`)과 오른쪽 고리가 다 Line3 다(전엔 틈 1.5·Line3 · 오른쪽 .5·Line3).
+            // ⚠ **T33 100회차 — 여기 있던 «T465 · 카드 rect 위끝이 곧 테 안쪽(옛 세로 Line3 보정을 걷었다)» 는 이 자리에 안 맞는 말이었다.**
+            //   T465 의 그 규약은 `PopupKit.Card` 의 것이다 — 거기선 `line` 이 rect **밖으로** `Grow` 하므로 rect 위끝이 곧 테 안쪽이다.
+            //   그런데 이 띠(`tabs`)는 `UiKit.Box` + `UiKit.Rounded(tabs, "line", …)` 라 **고리가 상자를 그대로 채운다**(Grow 가 없다) —
+            //   그래서 `yTop = 0` 은 면을 **고리 위**에 올려놓는 꼴이었다. 실측(런 1483 `screen_profile.png`): 띠 y 709~751 중
+            //   **위 키라인이 폭 전체에서 0px**(파란 면이 y 709 부터 시작) · 아래만 **5~6px** 로 두꺼웠다. 정본 3067 은 `border: var(--ol3)` 사방이고
+            //   `overflow: hidden`(3068)이 버튼을 **테 안쪽**으로 자르므로 네 변 모두 ol3 가 보여야 한다. ⇒ 위로 `Line3` 만큼 들인다(아래도 저절로 Line3).
+            UiKit.Place(rt, x + (x > 0f ? PopupKit.Line3 * 0.5f : PopupKit.Line3), PopupKit.Line3, w - PopupKit.Line3 * 1.5f, h - PopupKit.Line3 * 2f);
             UiKit.Panel(rt, "face", on ? "pp_blue" : "pp_ink");
             TextMeshProUGUI t = UiKit.Text(rt, "label", TextKind.Sub, label, "stage_ink");
             t.fontStyle = FontStyles.Bold;

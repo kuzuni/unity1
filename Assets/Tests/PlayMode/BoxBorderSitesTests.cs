@@ -470,6 +470,14 @@ namespace Forge.Tests.PlayMode
             Assert.AreEqual(ol3, t1.anchoredPosition.x, 0.01f, "첫 칸 왼쪽의 띠 고리 = ol3");
             Assert.AreEqual(ol3, t2.anchoredPosition.x - (t1.anchoredPosition.x + t1.sizeDelta.x), 0.01f, "두 칸 사이 선(3077 border-left ol3) = ol3 — 22회차 셈 1.5·Line3 였던 자리");
             Assert.AreEqual(ol3, W - (t2.anchoredPosition.x + t2.sizeDelta.x), 0.01f, "오른쪽 끝의 띠 고리 = ol3 — 22회차 셈 .5·Line3 였던 자리");
+            // T33 100회차 — **같은 축의 세로를 아무도 안 물었다.** 22회차가 가로 셋(왼·사이·오른)을 ol3 로 맞췄고 이 칸도 그 셋만 쟀는데,
+            //   `ProfilePopup.Tab` 은 면을 `yTop = 0` 에 놓아 **위 고리가 0px** 이고 아래만 2·Line3 였다(런 1483 `screen_profile.png` 실측:
+            //   띠 y 709~751 중 위 키라인이 폭 전체에서 0 · 아래 5~6px). 정본 3067 `.profile-tabs { border: var(--ol3) solid }` + 3068 `overflow: hidden`
+            //   이라 네 변 모두 ol3 가 보여야 한다 — 그 두 칸을 여기 보탠다(`Place` 는 `anchoredPosition.y = -yTop` 이라 위 고리 = `-y`).
+            float H = tabs.sizeDelta.y;
+            Assert.AreEqual(ol3, -t1.anchoredPosition.y, 0.01f, "띠 위쪽 고리 = ol3 — 100회차까지 0px 이던 자리(정본 3067 사방 ol3)");
+            Assert.AreEqual(ol3, H - (-t1.anchoredPosition.y + t1.sizeDelta.y), 0.01f, "띠 아래쪽 고리 = ol3 — 100회차까지 2·Line3 였던 자리");
+            Assert.AreEqual(-t1.anchoredPosition.y, -t2.anchoredPosition.y, 0.01f, "두 칸의 위 고리가 같다");
             ProfilePopup.Close(h);
             yield return null;
             // ⓒ 비교·상세 카드 — 장비 하나를 장착하고 상세 팝업(같은 ItemCard 조각)을 연다
