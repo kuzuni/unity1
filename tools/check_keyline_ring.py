@@ -22,6 +22,7 @@ T33 99회차가 손으로 굴린 **번지기 잣대**(결정 952·953)를 **다�
 
 용법:
     python3 tools/check_keyline_ring.py <샷.png> [--cell-min 18] [--cell-max 45]
+    (채점 자 540×960 샷의 아바타 고르기 칸은 52화소쯤이라 `--cell-max 80` 이 필요하다 — T551 3회차 실측)
     python3 tools/check_keyline_ring.py --self-test
 나가는 값: 0 = 알렸다(이 자는 report 다 · 샷은 회차마다 다르고 «못 쟀다» 가 흔하다) · 2 = 자가 고장났다.
 """
@@ -404,21 +405,61 @@ def self_test():
     chk("많이 밝으면 ⛔", verdict(213, 250)[0], "⛔")
     chk("안 닿으면 ✅", verdict(-1, 250)[0], "✅")
 
+    # ⑻ T551 3회차 — 매개변수의 **값**을 샷 길로 읽지 않는다(그 버릇이 rc 1 을 만들었다)
+    chk("cell-max 의 수는 길이 아니다", parse_args(["x", "a.png", "--cell-max", "80"])[0], ["a.png"])
+    chk("cell-min·cell-max 를 둘 다 읽는다",
+        parse_args(["x", "a.png", "--cell-min", "30", "--cell-max", "80"])[1:3], (30, 80))
+    chk("수가 없으면 탈 말", parse_args(["x", "a.png", "--cell-min"])[3] is not None, True)
+    chk("수가 아니면 탈 말", parse_args(["x", "--cell-min", "열", "a.png"])[3] is not None, True)
+
     print("%s check_keyline_ring --self-test: %d칸 통과 · %d칸 실패" % ("✓" if not fail else "✗", ok, fail))
     return 0 if not fail else 2
+
+
+def parse_args(argv):
+    """argv → (샷 목록, cell-min, cell-max, 탈 말). T551 3회차 — **값을 길로 읽던 버릇**을 고친 자리.
+
+    고치기 전에는 길을 «`--` 로 시작하지 않는 것 전부» 로 골라서 `--cell-max 80` 의 **80 까지 길로 담았다** —
+    그래서 샷 하나를 제대로 재고 나서 `FileNotFoundError: '80'` 으로 **역추적을 토하고 rc 1 로 죽었다**(실측: 3회차가
+    새 540×960 샷에 `--cell-min 30 --cell-max 80` 으로 돌린 그 자리). 보고가 다 나온 뒤라 **눈에는 다 돈 것처럼 보이는데
+    rc 는 1** 이라 더 나쁘다 — 게이트가 이 자를 «report» 로 부르는 날이 오면 조용히 빨개진다.
+    """
+    cmin = cmax = None
+    paths = []
+    i = 1
+    while i < len(argv):
+        a = argv[i]
+        if a in ("--cell-min", "--cell-max"):
+            if i + 1 >= len(argv):
+                return [], None, None, "%s 뒤에 수가 없다" % a
+            try:
+                v = int(argv[i + 1])
+            except ValueError:
+                return [], None, None, "%s 의 값이 수가 아니다: %s" % (a, argv[i + 1])
+            if a == "--cell-min":
+                cmin = v
+            else:
+                cmax = v
+            i += 2
+            continue
+        if a.startswith("--"):
+            i += 1
+            continue
+        paths.append(a)
+        i += 1
+    return paths, cmin, cmax, None
 
 
 def main(argv):
     if "--self-test" in argv:
         return self_test()
-    args = [a for a in argv[1:] if not a.startswith("--")]
+    args, cmin, cmax, err = parse_args(argv)
+    if err:
+        print("⚠ %s" % err)
+        return 2
     if not args:
         print(__doc__.strip())
         return 0
-    cmin = cmax = None
-    for i, a in enumerate(argv):
-        if a == "--cell-min": cmin = int(argv[i + 1])
-        if a == "--cell-max": cmax = int(argv[i + 1])
     for p in args:
         report(p, cmin or 18, cmax or 45)
     print("✓ check_keyline_ring: 알렸다(보고 전용 · rc 0)")
